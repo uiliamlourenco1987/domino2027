@@ -45,10 +45,18 @@ function ranking(){
   return r;
 }
 
+// Fona é como eles chamam o último lugar. Só existe com ponto marcado e com alguém na frente.
+const FRASES=['Carrão na mão até o fim. Estaciona logo isso.','Se levar careta valesse ponto, era líder.','Passa mais a vez do que joga.','O dominó tem 28 pedras e nenhuma quis ajudar.','Segura tanta pedra que já dá para levantar um muro.','A baratada passou por aqui e gostou do lugar.','Embaralhar também é função. Alguém tem que fazer.','Contou as pedras, fez cara de craque e errou a ponta.','Deixou os outros três na frente por pura educação.','Quem fica em último lava as pedras.','Não é azar, é método.','Calma, o ano é longo. O vexame também.','O placar ligou e perguntou se vem jogar hoje.','Lanterna acesa para os outros acharem o caminho.','Treinou muito. Pena que foi para perder.','Até o carrão de sena pediu para trocar de mão.'];
+const fonas=r=>{const m=r.at(-1).pts;return r[0].pts>m?r.filter(x=>x.pts===m).map(x=>x.i):[]};
+// Muda a cada partida e a cada dia, e é a mesma em todos os celulares.
+const frase=i=>{const d=lerDia(maxDia());return FRASES[(valem().length*5+Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+i*3)%FRASES.length]};
+const zoada=f=>f.length>1?'Até para ser fona precisaram de companhia.':frase(f[0]);
+const tFona=f=>f.length>1?`${nomes(f)} são os fonas`:`${nome(f[0])} é o fona`;
+
 function desenha(){
-  const r=ranking();
-  $('fase').textContent=problema||(!pronto?'Carregando o placar…':aquec()?'Aquecimento de 2026. Em 1º de janeiro o placar começa do zero.':acabou()?`Temporada encerrada. ${r[0].pts?`Venceu ${lista(r.filter(x=>x.pos===1).map(x=>nome(x.i)))}.`:''}`:'Valendo de 1º de janeiro a 31 de dezembro.');
-  $('rank').innerHTML=pronto?r.map(x=>`<li${x.pos===1?' class="lider"':''}>${pt(x.pos)}<div class="quem"><b>${e(nome(x.i))}</b><span>${e(jogadores?.[x.i]?.apelido||'')}</span></div><div class="pts">${x.pts}<small>${x.hj?'+'+x.hj+' hoje':x.pts===1?'ponto':'pontos'}</small></div></li>`).join(''):'';
+  const r=ranking(),fo=fonas(r);
+  $('fase').textContent=problema||(!pronto?'Carregando o placar…':aquec()?'Aquecimento de 2026. Em 1º de janeiro o placar começa do zero.':acabou()?`Temporada encerrada. ${r[0].pts?`Venceu ${lista(r.filter(x=>x.pos===1).map(x=>nome(x.i)))}.`:''}${fo.length?` ${tFona(fo)} do ano.`:''}`:'Valendo de 1º de janeiro a 31 de dezembro.');
+  $('rank').innerHTML=pronto?r.map(x=>`<li${x.pos===1?' class="lider"':''}>${pt(x.pos)}<div class="quem"><b>${e(nome(x.i))}${fo.includes(x.i)?'<em class="selo">FONA</em>':''}</b><span>${e(jogadores?.[x.i]?.apelido||'')}</span></div><div class="pts">${x.pts}<small>${x.hj?'+'+x.hj+' hoje':x.pts===1?'ponto':'pontos'}</small></div>${fo.includes(x.i)?`<p class="zoa">${e(frase(x.i))}</p>`:''}</li>`).join(''):'';
   $('baixo').hidden=$('mandar').hidden=!pronto;
   const pode=pronto&&edita&&duplasOk&&!acabou(),conta=pode&&aba==='contador';
   $('marca').hidden=!pode;$('abas').hidden=!pode;
@@ -286,8 +294,8 @@ $('abas').onclick=v=>{const b=v.target.closest('[data-a]');if(!b)return;vaiAba(b
 $('abas').onkeydown=v=>{if(v.key!=='ArrowLeft'&&v.key!=='ArrowRight')return;vaiAba(aba==='placar'?'contador':'placar');$('a-'+aba).focus()};
 $('mais').onclick=()=>{nDias+=14;historico()};
 /*IMG*/
-// Pódio desenhado em canvas. v={titulo,ate,r:[{pos,nome,apelido,pts}x4],barata,hoje,total}
-const IW=1080,IH=1640;
+// Pódio desenhado em canvas. v={titulo,ate,r:[{pos,nome,apelido,pts,fona}x4],zoa:[quem,frase]|null,barata,hoje,total}
+const IW=1080,IH=1730;
 function pinta(c,v){
   const cor={mesa:'#c41e2a',risco:'#a81721',som:'#8d111a',sol:'#ffd02e',ink:'#1b1414',fraco:'#665656',fio:'#ded3d1'};
   const F='"Bowlby One","Arial Black",sans-serif',R='Rubik,Arial,sans-serif';
@@ -296,6 +304,9 @@ function pinta(c,v){
   const pip=(n,x,y,t)=>{c.fillStyle=cor.ink;for(const i of PINTAS[n]){c.beginPath();c.arc(x+t*(.5+i%3)/3,y+t*(.5+Math.floor(i/3))/3,t*.115,0,7);c.fill()}};
   const quebra=(t,max,tam)=>{let z=tam;for(;;){c.font=`500 ${z}px ${R}`;const l=[''];for(const p of t.split(' ')){const j=(l.at(-1)+' '+p).trim();if(c.measureText(j).width<=max||!l.at(-1))l[l.length-1]=j;else l.push(p)}
     if((l.length<=2&&l.every(k=>c.measureText(k).width<=max))||z<=20)return[l.slice(0,2),z];z-=2}};
+  const selo=(x,y,tam)=>{c.save();c.translate(x,y);c.rotate(-.13);c.font=`400 ${tam}px ${F}`;const w=c.measureText('FONA').width+tam*.8,h=tam*1.5;
+    c.beginPath();c.roundRect(-w/2,-h/2,w,h,tam*.25);c.fillStyle='#fff';c.fill();c.lineWidth=tam*.13;c.strokeStyle=cor.mesa;c.stroke();
+    c.fillStyle=cor.mesa;c.textAlign='center';c.fillText('FONA',0,tam*.36);c.restore()};
   c.textBaseline='alphabetic';
   c.fillStyle=cor.mesa;c.fillRect(0,0,IW,IH);
   c.fillStyle=cor.risco;c.fillRect(0,1010,IW,IH-1010);
@@ -306,6 +317,7 @@ function pinta(c,v){
     const j=v.r[n],w=310,y=base-h,m=x+w/2,meio=y+h-330,q=Math.min(230,h-370);
     pedra(x,y,w,h,j.pos===1?cor.sol:'#fff');
     pip(j.pos,m-q/2,y+(h-330-q)/2,q);
+    if(j.fona)selo(m,y+(h-330)/2,60);
     c.fillStyle=j.pos===1?cor.ink:cor.fio;c.fillRect(x+26,meio,w-52,5);
     cx(String(j.pts),m,meio+125,w-50,112,F,400,cor.ink);
     cx(j.pts===1?'ponto':'pontos',m,meio+165,w-50,30,R,500,j.pos===1?cor.ink:cor.fraco);
@@ -317,20 +329,22 @@ function pinta(c,v){
   pedra(60,y,960,h,u.pos===1?cor.sol:'#fff');
   pip(u.pos,80,y+20,150);
   c.fillStyle=u.pos===1?cor.ink:cor.fio;c.fillRect(250,y+24,5,h-48);
-  cx(u.nome,290,y+(u.apelido?90:112),430,54,R,700,cor.ink,'left');
+  cx(u.nome,290,y+(u.apelido?90:112),u.fona?235:430,54,R,700,cor.ink,'left');
   cx(u.apelido,290,y+138,430,34,R,500,u.pos===1?cor.ink:cor.fraco,'left');
   cx(String(u.pts),870,y+112,230,100,F,400,cor.ink);
   cx(u.pts===1?'ponto':'pontos',870,y+154,230,30,R,500,u.pos===1?cor.ink:cor.fraco);
+  if(u.fona)selo(668,y+58,48);
+  if(v.zoa){cx(v.zoa[0],IW/2,1356,960,46,R,700,cor.sol);cx(v.zoa[1],IW/2,1410,980,38,R,500,'#fff')}
   const pe=[];
   if(v.barata)pe.push(['Caretas de baratada',v.barata,cor.sol]);
   pe.push(v.hoje?['Pontos de hoje',v.hoje,'#fff']:['Partidas jogadas',v.total,'#fff']);
-  pe.forEach(([a,b,f],i)=>{const y=(pe.length>1?1366:1430)+i*136;cx(a,IW/2,y,960,36,R,500,f);cx(b,IW/2,y+58,960,46,R,700,f)});
+  pe.forEach(([a,b,f],i)=>{const y=(v.zoa?pe.length>1?1500:1550:pe.length>1?1410:1475)+i*130;cx(a,IW/2,y,960,36,R,500,f);cx(b,IW/2,y+58,960,46,R,700,f)});
 }
 /*FIM*/
 function resumo(){
-  const r=ranking(),hj=r.filter(x=>x.hj).sort((a,b)=>b.hj-a.hj),n=valem().length;
+  const r=ranking(),hj=r.filter(x=>x.hj).sort((a,b)=>b.hj-a.hj),n=valem().length,fo=fonas(r);
   return{titulo:aquec()?'Aquecimento':'Dominó 2027',ate:(aquec()?'Dominó 2026, até ':'Placar até ')+lerDia(maxDia()).toLocaleDateString('pt-BR',{day:'numeric',month:'long'}),
-    r:r.map(x=>({pos:x.pos,nome:nome(x.i),apelido:jogadores?.[x.i]?.apelido||'',pts:x.pts})),hoje:hj.map(x=>`${nome(x.i)} +${x.hj}`).join('  '),barata:[...r].filter(x=>x.baratada).sort((a,b)=>b.baratada-a.baratada).map(x=>`${nome(x.i)} ${x.baratada}`).join('  '),total:String(n)};
+    r:r.map(x=>({pos:x.pos,nome:nome(x.i),apelido:jogadores?.[x.i]?.apelido||'',pts:x.pts,fona:fo.includes(x.i)})),zoa:fo.length?[tFona(fo),zoada(fo)]:null,hoje:hj.map(x=>`${nome(x.i)} +${x.hj}`).join('  '),barata:[...r].filter(x=>x.baratada).sort((a,b)=>b.baratada-a.baratada).map(x=>`${nome(x.i)} ${x.baratada}`).join('  '),total:String(n)};
 }
 $('mandar').onclick=async()=>{
   const b=$('mandar');b.disabled=true;
@@ -350,10 +364,10 @@ $('im-mandar').onclick=()=>{
 };
 $('im-sair').onclick=()=>$('d-img').close();
 $('copiar').onclick=()=>{
-  const r=ranking(),hj=r.filter(x=>x.hj).sort((a,b)=>b.hj-a.hj),ap=i=>jogadores?.[i]?.apelido;
+  const r=ranking(),hj=r.filter(x=>x.hj).sort((a,b)=>b.hj-a.hj),ap=i=>jogadores?.[i]?.apelido,fo=fonas(r);
   const t=[`*${aquec()?'Dominó, aquecimento 2026':'Dominó 2027'}* (até ${curto(maxDia())})`,
     ...r.map(x=>`${x.pos?x.pos+'º ':''}${nome(x.i)}${ap(x.i)?` (${ap(x.i)})`:''}: ${pontos(x.pts)}`),
-    ...(hj.length?['Hoje: '+hj.map(x=>`${nome(x.i)} +${x.hj}`).join(', ')]:[])].join('\n');
+    ...(hj.length?['Hoje: '+hj.map(x=>`${nome(x.i)} +${x.hj}`).join(', ')]:[]),...(fo.length?[`${tFona(fo)}: ${zoada(fo)}`]:[])].join('\n');
   navigator.clipboard.writeText(t).then(()=>{$('im-dica').textContent='Texto copiado. É só colar no WhatsApp.'},()=>{$('im-dica').textContent='Não deu para copiar neste aparelho.'});
 };
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)desenha()});
