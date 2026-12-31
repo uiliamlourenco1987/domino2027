@@ -6,6 +6,8 @@ const INI='2027-01-01',FIM='2027-12-31';
 const TIPOS={baratada:{n:'Careta de baratada',p:4},corridos:{n:'Careta de pontos corridos',p:3},bola:{n:'Bola normal',p:1}};
 const BARATA='<svg class="barata" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#4a1f0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9Q18 3 11 3M26 9Q30 3 37 3M17 20 9 16 6 20M31 20l8-4 3 4M16 27H8l-3 5M32 27h8l3 5M18 35l-7 4-1 6M30 35l7 4 1 6"/></g><ellipse cx="24" cy="29" rx="9" ry="15" fill="#8a3c14"/><path d="M24 17v26" stroke="#4a1f0b" stroke-width="1.5"/><path d="M19 21q-3 8 0 15" fill="none" stroke="#c97a45" stroke-width="2" stroke-linecap="round"/><ellipse cx="24" cy="14" rx="7" ry="5.5" fill="#5c270d"/></svg>';
 // Com quatro jogadores só existem três jeitos de formar as duplas.
+const NUVEM='M15 31a11 11 0 0 1-1-21.9A16 16 0 0 1 44 7a12 12 0 0 1 5 24z',GOTAS='M20 36l-3 9M32 36l-3 9M44 36l-3 9';
+const CHUVA=`<svg viewBox="0 0 64 48" aria-hidden="true"><path d="${NUVEM}" fill="#b9c3cf"/><path d="${GOTAS}" stroke="#6db7ff" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 const PARES=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
 const ORDEM=Object.keys(TIPOS);
 const PINTAS=[[],[4],[2,6],[2,4,6],[0,2,6,8]];
@@ -47,6 +49,13 @@ function ranking(){
 
 // Fona é como eles chamam o último lugar. Só existe com ponto marcado e com alguém na frente.
 const FRASES=['Carrão na mão até o fim. Estaciona logo isso.','Se levar careta valesse ponto, era líder.','Passa mais a vez do que joga.','O dominó tem 28 pedras e nenhuma quis ajudar.','Segura tanta pedra que já dá para levantar um muro.','A baratada passou por aqui e gostou do lugar.','Embaralhar também é função. Alguém tem que fazer.','Contou as pedras, fez cara de craque e errou a ponta.','Deixou os outros três na frente por pura educação.','Quem fica em último lava as pedras.','Não é azar, é método.','Calma, o ano é longo. O vexame também.','O placar ligou e perguntou se vem jogar hoje.','Lanterna acesa para os outros acharem o caminho.','Treinou muito. Pena que foi para perder.','Até o carrão de sena pediu para trocar de mão.'];
+// Foto triste de cada jogador, na ordem da lista. Só entra foto que o dono do placar mandou, já em preto e branco.
+const FOTOS=['','','',''],retratos=[];
+FOTOS.forEach((f,i)=>{if(f){const m=new Image();m.onload=()=>{retratos[i]=m;desenha()};m.src=f}});
+// Sem foto, quem chora é uma pedra de dominó.
+const CHORO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 120 120"><ellipse cx="60" cy="112" rx="54" ry="7.500" fill="#4aa8ff"/><g transform="rotate(-5 60 110)"><rect x="24" y="3" width="72" height="109" rx="13" fill="#fff" stroke="#8d8486" stroke-width="3"/><path d="M32 67h56" stroke="#1b1414" stroke-width="3" stroke-linecap="round"/><g fill="#1b1414"><circle cx="45" cy="31" r="8"/><circle cx="75" cy="31" r="8"/><circle cx="42" cy="79" r="6"/><circle cx="78" cy="79" r="6"/><circle cx="60" cy="89" r="6"/><circle cx="42" cy="100" r="6"/><circle cx="78" cy="100" r="6"/></g><g fill="#fff"><circle cx="47.500" cy="28" r="2.600"/><circle cx="77.500" cy="28" r="2.600"/></g><g fill="none" stroke="#1b1414" stroke-width="3.500" stroke-linecap="round"><path d="M34 20q8-1 14-8M86 20q-8-1-14-8M51 58q9-10 18 0"/></g><g fill="#4aa8ff"><path d="M40 38q-7 11 0 14 7-3 0-14zM80 38q-7 11 0 14 7-3 0-14zM36 54q-5 8 0 10 5-2 0-10zM85 54q-5 8 0 10 5-2 0-10z"/></g></g></svg>');
+const pedra=new Image();pedra.src=CHORO;
+const zoa=i=>`<div class="zoa"><figure><img src="${e(retratos[i]?FOTOS[i]:CHORO)}" alt="${retratos[i]?e(nome(i))+' com cara triste':'Pedra de dominó chorando'}">${e(nome(i))}</figure>${CHUVA}<span>${e(frase(i))}</span></div>`;
 const fonas=r=>{const m=r.at(-1).pts;return r[0].pts>m?r.filter(x=>x.pts===m).map(x=>x.i):[]};
 // Muda a cada partida e a cada dia, e é a mesma em todos os celulares.
 const frase=i=>{const d=lerDia(maxDia());return FRASES[(valem().length*5+Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+i*3)%FRASES.length]};
@@ -56,7 +65,7 @@ const tFona=f=>f.length>1?`${nomes(f)} são os fonas`:`${nome(f[0])} é o fona`;
 function desenha(){
   const r=ranking(),fo=fonas(r);
   $('fase').textContent=problema||(!pronto?'Carregando o placar…':aquec()?'Aquecimento de 2026. Em 1º de janeiro o placar começa do zero.':acabou()?`Temporada encerrada. ${r[0].pts?`Venceu ${lista(r.filter(x=>x.pos===1).map(x=>nome(x.i)))}.`:''}${fo.length?` ${tFona(fo)} do ano.`:''}`:'Valendo de 1º de janeiro a 31 de dezembro.');
-  $('rank').innerHTML=pronto?r.map(x=>`<li${x.pos===1?' class="lider"':''}>${pt(x.pos)}<div class="quem"><b>${e(nome(x.i))}${fo.includes(x.i)?'<em class="selo">FONA</em>':''}</b><span>${e(jogadores?.[x.i]?.apelido||'')}</span></div><div class="pts">${x.pts}<small>${x.hj?'+'+x.hj+' hoje':x.pts===1?'ponto':'pontos'}</small></div>${fo.includes(x.i)?`<p class="zoa">${e(frase(x.i))}</p>`:''}</li>`).join(''):'';
+  $('rank').innerHTML=pronto?r.map(x=>`<li${x.pos===1?' class="lider"':''}>${pt(x.pos)}<div class="quem"><b>${e(nome(x.i))}${fo.includes(x.i)?'<em class="selo">FONA</em>':''}</b><span>${e(jogadores?.[x.i]?.apelido||'')}</span></div><div class="pts">${x.pts}<small>${x.hj?'+'+x.hj+' hoje':x.pts===1?'ponto':'pontos'}</small></div>${fo.includes(x.i)?zoa(x.i):''}</li>`).join(''):'';
   $('baixo').hidden=$('mandar').hidden=!pronto;
   const pode=pronto&&edita&&duplasOk&&!acabou(),conta=pode&&aba==='contador';
   $('marca').hidden=!pode;$('abas').hidden=!pode;
@@ -294,9 +303,10 @@ $('abas').onclick=v=>{const b=v.target.closest('[data-a]');if(!b)return;vaiAba(b
 $('abas').onkeydown=v=>{if(v.key!=='ArrowLeft'&&v.key!=='ArrowRight')return;vaiAba(aba==='placar'?'contador':'placar');$('a-'+aba).focus()};
 $('mais').onclick=()=>{nDias+=14;historico()};
 /*IMG*/
-// Pódio desenhado em canvas. v={titulo,ate,r:[{pos,nome,apelido,pts,fona}x4],zoa:[quem,frase]|null,barata,hoje,total}
-const IW=1080,IH=1730;
+// Pódio desenhado em canvas. v={titulo,ate,r:[{pos,nome,apelido,pts,fona}x4],zoa:[quem,frase]|null,fotos:[{m:imagem,nome,foto}],barata,hoje,total}
+const IW=1080,IH=1730,FT=440; // FT: altura a mais para o retrato do fona
 function pinta(c,v){
+  const nf=v.fotos?.length||0,IT=IH+(nf?FT:0);
   const cor={mesa:'#c41e2a',risco:'#a81721',som:'#8d111a',sol:'#ffd02e',ink:'#1b1414',fraco:'#665656',fio:'#ded3d1'};
   const F='"Bowlby One","Arial Black",sans-serif',R='Rubik,Arial,sans-serif';
   const cx=(t,x,y,max,tam,fam,peso,fill,al='center')=>{let z=tam;do{c.font=`${peso} ${z}px ${fam}`;z-=2}while(c.measureText(t).width>max&&z>18);c.fillStyle=fill;c.textAlign=al;c.fillText(t,x,y)};
@@ -308,8 +318,8 @@ function pinta(c,v){
     c.beginPath();c.roundRect(-w/2,-h/2,w,h,tam*.25);c.fillStyle='#fff';c.fill();c.lineWidth=tam*.13;c.strokeStyle=cor.mesa;c.stroke();
     c.fillStyle=cor.mesa;c.textAlign='center';c.fillText('FONA',0,tam*.36);c.restore()};
   c.textBaseline='alphabetic';
-  c.fillStyle=cor.mesa;c.fillRect(0,0,IW,IH);
-  c.fillStyle=cor.risco;c.fillRect(0,1010,IW,IH-1010);
+  c.fillStyle=cor.mesa;c.fillRect(0,0,IW,IT);
+  c.fillStyle=cor.risco;c.fillRect(0,1010,IW,IT-1010);
   cx(v.titulo,IW/2,150,960,104,F,400,'#fff');
   cx(v.ate,IW/2,215,960,40,R,500,'#fff');
   const base=1010;
@@ -335,6 +345,10 @@ function pinta(c,v){
   cx(u.pts===1?'ponto':'pontos',870,y+154,230,30,R,500,u.pos===1?cor.ink:cor.fraco);
   if(u.fona)selo(668,y+58,48);
   if(v.zoa){cx(v.zoa[0],IW/2,1356,960,46,R,700,cor.sol);cx(v.zoa[1],IW/2,1410,980,38,R,500,'#fff')}
+  (v.fotos||[]).forEach(({m,nome,foto},i)=>{const L=270,x=IW/2-(nf*L+(nf-1)*50)/2+i*(L+50),y=1560,k=Math.min(m.width,m.height);
+    c.save();c.translate(x+L/2-64,y-108);c.scale(2,2);c.fillStyle='#b9c3cf';c.fill(new Path2D(NUVEM));c.strokeStyle='#6db7ff';c.lineWidth=3.5;c.lineCap='round';c.stroke(new Path2D(GOTAS));c.restore();
+    c.save();if(foto){c.beginPath();c.roundRect(x,y,L,L,26);c.clip()}c.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,x,y,L,L);c.restore();cx(nome,x+L/2,y+L+44,L+30,36,R,700,'#fff')});
+  if(nf)c.translate(0,FT);
   const pe=[];
   if(v.barata)pe.push(['Caretas de baratada',v.barata,cor.sol]);
   pe.push(v.hoje?['Pontos de hoje',v.hoje,'#fff']:['Partidas jogadas',v.total,'#fff']);
@@ -344,13 +358,14 @@ function pinta(c,v){
 function resumo(){
   const r=ranking(),hj=r.filter(x=>x.hj).sort((a,b)=>b.hj-a.hj),n=valem().length,fo=fonas(r);
   return{titulo:aquec()?'Aquecimento':'Dominó 2027',ate:(aquec()?'Dominó 2026, até ':'Placar até ')+lerDia(maxDia()).toLocaleDateString('pt-BR',{day:'numeric',month:'long'}),
-    r:r.map(x=>({pos:x.pos,nome:nome(x.i),apelido:jogadores?.[x.i]?.apelido||'',pts:x.pts,fona:fo.includes(x.i)})),zoa:fo.length?[tFona(fo),zoada(fo)]:null,hoje:hj.map(x=>`${nome(x.i)} +${x.hj}`).join('  '),barata:[...r].filter(x=>x.baratada).sort((a,b)=>b.baratada-a.baratada).map(x=>`${nome(x.i)} ${x.baratada}`).join('  '),total:String(n)};
+    r:r.map(x=>({pos:x.pos,nome:nome(x.i),apelido:jogadores?.[x.i]?.apelido||'',pts:x.pts,fona:fo.includes(x.i)})),zoa:fo.length?[tFona(fo),zoada(fo)]:null,fotos:fo.map(i=>({m:retratos[i]||pedra,nome:nome(i),foto:!!retratos[i]})),hoje:hj.map(x=>`${nome(x.i)} +${x.hj}`).join('  '),barata:[...r].filter(x=>x.baratada).sort((a,b)=>b.baratada-a.baratada).map(x=>`${nome(x.i)} ${x.baratada}`).join('  '),total:String(n)};
 }
 $('mandar').onclick=async()=>{
   const b=$('mandar');b.disabled=true;
   try{
     await Promise.race([Promise.all(['400 100px "Bowlby One"','500 30px Rubik','700 46px Rubik'].map(f=>document.fonts.load(f,'Dominó 0123'))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
-    const k=document.createElement('canvas');k.width=IW;k.height=IH;pinta(k.getContext('2d'),resumo());
+    await pedra.decode?.().catch(()=>{});
+    const k=document.createElement('canvas');const v=resumo();k.width=IW;k.height=IH+(v.fotos.length?FT:0);pinta(k.getContext('2d'),v);
     foto=await new Promise((ok,no)=>k.toBlob(x=>x?ok(x):no(),'image/png'));
     $('img').src=k.toDataURL('image/png');
     $('im-mandar').hidden=!baixar;
