@@ -2,48 +2,34 @@
 // A chave abaixo é a pública do projeto: só lê estas linhas. Quem decide quem grava é o banco.
 {
 const URL_='https://tbbdxyogrlfvinediqjg.supabase.co',CHAVE='sb_publishable_IgahcMqYtvuSPpFQU-7mbA_w_BbSxYZ';
-const LS='domino2027-sessao',CADA=20000,FOLGA=15000;
+const LS='domino2027-acesso',CV='domino2027-convite',CADA=20000,FOLGA=15000;
 const $=i=>document.getElementById(i);
 const erro=(code,message='')=>({code,message});
 
 // ---- entrada ----
+// Acesso só do dominó: uma senha, criada por um link de uso único. O aparelho guarda um token, nunca a senha.
 let sessao=null;
-try{sessao=JSON.parse(localStorage.getItem(LS))}catch{}
-if(!sessao?.refresh_token)sessao=null;
-const guarda=s=>{sessao=s;try{s?localStorage.setItem(LS,JSON.stringify(s)):localStorage.removeItem(LS)}catch{}};
-async function pede(caminho,op={},token=null){
+try{sessao=localStorage.getItem(LS)||null;localStorage.removeItem('domino2027-sessao')}catch{}
+const guarda=t=>{sessao=t;try{t?localStorage.setItem(LS,t):localStorage.removeItem(LS)}catch{}};
+async function pede(caminho,op={}){
   let r;
-  try{r=await fetch(URL_+caminho,{...op,cache:'no-store',signal:AbortSignal.timeout(15000),
-    headers:{apikey:CHAVE,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}})}
+  try{r=await fetch(URL_+caminho,{...op,cache:'no-store',signal:AbortSignal.timeout(15000),headers:{apikey:CHAVE,'Content-Type':'application/json'}})}
   catch{throw erro('unavailable')}
   const corpo=await r.text();let j=null;try{j=corpo?JSON.parse(corpo):null}catch{}
-  if(!r.ok)throw{...erro(r.status===401||r.status===403?'invalid_argument':r.status>=500||r.status===429?'unavailable':'recusado',j?.message||j?.msg||''),status:r.status};
+  if(!r.ok)throw{...erro(r.status>=500||r.status===429?'unavailable':'recusado',j?.message||''),status:r.status};
   return j;
 }
-const deResposta=j=>({access_token:j.access_token,refresh_token:j.refresh_token,vence:Date.now()+(j.expires_in||3600)*1000,id:j.user?.id||sessao?.id});
-let renovando=null;
-// Devolve um token válido, renovando quando está para vencer. Sem sessão, null.
-async function token(forca){
-  if(!sessao)return null;
-  if(!forca&&sessao.vence-60000>Date.now())return sessao.access_token;
-  renovando??=pede('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:sessao.refresh_token})})
-    .then(j=>guarda(deResposta(j)),x=>{
-      // Outra aba pode ter renovado antes: usa a sessão mais nova que estiver guardada.
-      let outra=null;try{outra=JSON.parse(localStorage.getItem(LS))}catch{}
-      if(outra?.refresh_token&&outra.refresh_token!==sessao?.refresh_token){sessao=outra;return}
-      if(x.status>=400&&x.status<500&&x.status!==429)guarda(null);else throw x;
-    }).finally(()=>{renovando=null});
-  await renovando;return sessao?.access_token||null;
-}
-async function comToken(caminho,op){
-  const t=await token();if(!t)throw erro('invalid_argument');
-  try{return await pede(caminho,op,t)}
-  catch(x){if(x.status!==401)throw x;const n=await token(true);if(!n)throw erro('invalid_argument');return pede(caminho,op,n)}
+const chama=(f,o)=>pede('/rest/v1/rpc/'+f,{method:'POST',body:JSON.stringify(o)});
+// A senha não sai do aparelho: vai só este resumo, que o banco embaralha de novo.
+async function prova(senha){
+  const T=new TextEncoder(),k=await crypto.subtle.importKey('raw',T.encode(senha.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+  const v=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:T.encode('placar-domino-2027'),iterations:250000},k,256);
+  return[...new Uint8Array(v)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 async function podeMarcar(){
   if(!sessao)return false;
-  try{return(await comToken('/rest/v1/dom_editores?select=user_id')).length>0}
-  catch(x){return x.code==='unavailable'&&!!sessao}
+  try{const ok=await chama('dom_sessao',{p_token:sessao});if(!ok){guarda(null);if($('entrar'))$('entrar').textContent='Entrar para marcar'}return ok===true}
+  catch{return!!sessao}
 }
 
 // ---- dados ----
@@ -73,7 +59,10 @@ function busca(tudo){
 async function rpc(path,data,mescla){
   const antes=docs.get(path),tinha=docs.has(path);
   gravando++;docs.set(path,mescla&&tinha?junta(antes,data):JSON.parse(JSON.stringify(data)));avisa();
-  try{await comToken('/rest/v1/rpc/dom_gravar',{method:'POST',body:JSON.stringify({p_path:path,p_data:data,p_mescla:mescla})})}
+  try{
+    if(!sessao)throw erro('invalid_argument');
+    if(await chama('dom_marcar',{p_token:sessao,p_path:path,p_data:data,p_mescla:mescla})!==true){guarda(null);throw erro('invalid_argument')}
+  }
   catch(x){tinha?docs.set(path,antes):docs.delete(path);gravando--;avisa();setTimeout(()=>busca(true).catch(()=>{}),50);
     if(x.code==='invalid_argument'&&!sessao)location.reload();
     throw x}
@@ -104,25 +93,54 @@ const downloads={async save({filename,data}){
 }};
 window.claude={use:async n=>n==='db'?db:n==='user'?{canEdit:podeMarcar}:n==='downloads'?downloads:null};
 
-// ---- tela de entrar ----
-document.addEventListener('DOMContentLoaded',()=>{
-  const b=$('entrar'),d=$('d-entrar');
+// ---- telas de entrar e de criar a senha ----
+let convite=null;
+try{
+  const m=location.hash.match(/^#criar=([A-Za-z0-9_-]{20,})$/);
+  if(m){sessionStorage.setItem(CV,m[1]);history.replaceState(null,'',location.pathname+location.search)}
+  convite=sessionStorage.getItem(CV);
+}catch{}
+const largaConvite=()=>{convite=null;try{sessionStorage.removeItem(CV)}catch{}};
+const LINK={usado:['Este link já foi usado','A senha já foi criada por ele. Se foi você, feche e toque em "Entrar para marcar". Se não foi, peça um link novo ao Claude.'],
+  vencido:['Este link venceu','Peça um link novo ao Claude.'],invalido:['Este link não vale','Confira se ele veio inteiro ou peça um novo ao Claude.']};
+const SEMNET='Não deu agora. Confira a internet e tente de novo.';
+document.addEventListener('DOMContentLoaded',async()=>{
+  const b=$('entrar'),d=$('d-entrar'),n=$('d-criar');
   b.textContent=sessao?'Sair':'Entrar para marcar';
   b.onclick=async()=>{
     if(!sessao){$('en-erro').textContent='';d.showModal();return}
-    const t=sessao.access_token;guarda(null);
-    await pede('/auth/v1/logout?scope=local',{method:'POST'},t).catch(()=>{});location.reload();
+    const t=sessao;guarda(null);await chama('dom_sair',{p_token:t}).catch(()=>{});location.reload();
   };
   $('en-sair').onclick=()=>d.close();
   $('f-entrar').onsubmit=async v=>{
     v.preventDefault();const ok=$('en-ok');if(ok.disabled)return;ok.disabled=true;$('en-erro').textContent='';
     try{
-      guarda(deResposta(await pede('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('en-email').value.trim(),password:$('en-senha').value})})));
-      $('en-senha').value='';
-      if(await podeMarcar()){location.reload();return}
-      guarda(null);$('en-erro').textContent='Esse acesso não marca pontos neste placar.';
-    }catch(x){$('en-erro').textContent=x.code==='unavailable'?'Não deu para entrar agora. Confira a internet e tente de novo.':'E-mail ou senha não conferem.'}
+      const j=await chama('dom_entrar',{p_prova:await prova($('en-senha').value)});
+      if(j?.token){guarda(j.token);$('en-senha').value='';location.reload();return}
+      $('en-erro').textContent=j?.erro==='espera'?'Muitas tentativas erradas. Espere 10 minutos e tente de novo.':j?.erro==='sem_senha'?'A senha ainda não foi criada. Abra o link que você recebeu.':'A senha não confere.';
+    }catch{$('en-erro').textContent=SEMNET}
     ok.disabled=false;
   };
+  $('cr-fim').onclick=()=>location.reload();
+  $('cr-sair').onclick=()=>{largaConvite();n.close()};
+  const recusa=k=>{const[h,t]=LINK[k]||LINK.invalido;$('cr-h').textContent=h;$('cr-t').textContent=t;$('cr-form').hidden=true;$('cr-sair').hidden=false;largaConvite()};
+  $('f-criar').onsubmit=async v=>{
+    v.preventDefault();const ok=$('cr-ok'),a=$('cr-1').value,z=$('cr-2').value,e=$('cr-erro');if(ok.disabled)return;e.textContent='';
+    if(a.length<8){e.textContent='Use pelo menos 8 letras ou números.';return}
+    if(/domin|careta|uiliam|sidney|hoan|hugo|senha|1234|2027/i.test(a)||new Set(a).size<4){e.textContent='Essa é fácil de adivinhar. Misture duas ou três palavras que não sejam do jogo.';return}
+    if(a!==z){e.textContent='As duas senhas não são iguais.';return}
+    ok.disabled=true;
+    try{
+      const j=await chama('dom_criar_senha',{p_codigo:convite,p_prova:await prova(a)});
+      $('cr-1').value=$('cr-2').value='';
+      if(j?.token){guarda(j.token);largaConvite();$('cr-h').textContent='Senha criada';$('cr-t').textContent='Este aparelho já entrou. Em outro, toque em "Entrar para marcar" e digite a senha.';$('cr-form').hidden=true;$('cr-fim').hidden=false}
+      else recusa(j?.erro);
+    }catch{e.textContent=SEMNET}
+    ok.disabled=false;
+  };
+  if(convite){
+    try{const s=await chama('dom_convite',{p_codigo:convite});if(s!=='ok')recusa(s)}catch{}
+    n.showModal();
+  }
 });
 }

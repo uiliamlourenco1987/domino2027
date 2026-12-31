@@ -153,6 +153,8 @@ legend{padding:0 0 6px;font-weight:700}
 #img{display:block;margin:auto;max-width:100%;max-height:62vh;max-height:62dvh;border-radius:12px;-webkit-touch-callout:default}
 #d-img p{font-size:14px;color:var(--fraco)}
 .pe-pagina{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:90px;color:var(--fraco);font-size:14px;max-width:1080px;margin:auto}
+#cr-form{display:grid;gap:14px}
+.some{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 .pe-pagina button{color:var(--ink);font-size:16px}
 #aviso{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px));margin:auto;max-width:480px;background:#1b1414;color:#fff;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;box-shadow:0 0 0 2px #fff3;z-index:5}
 #aviso button{min-height:44px;border:0;background:var(--sol);color:var(--nosol);border-radius:8px;padding:0 14px;font-weight:700;flex:none}
@@ -203,11 +205,24 @@ legend{padding:0 0 6px;font-weight:700}
 </main>
 <dialog id="d-entrar" aria-labelledby="en-h"><form id="f-entrar">
   <h2 id="en-h">Entrar para marcar</h2>
-  <p>Só quem marca os pontos precisa entrar.</p>
-  <label>E-mail<input id="en-email" type="email" autocomplete="username" autocapitalize="none" required></label>
+  <p>Só quem marca os pontos precisa entrar. Use a senha do dominó.</p>
+  <input class="some" type="text" name="username" autocomplete="username" value="domino" tabindex="-1" aria-hidden="true" readonly>
   <label>Senha<input id="en-senha" type="password" autocomplete="current-password" required></label>
   <p class="erro" id="en-erro" role="alert"></p>
   <div class="acoes"><button class="forte" id="en-ok">Entrar</button><button type="button" class="leve" id="en-sair">Cancelar</button></div>
+</form></dialog>
+<dialog id="d-criar" aria-labelledby="cr-h"><form id="f-criar">
+  <h2 id="cr-h">Crie a senha do dominó</h2>
+  <p id="cr-t">Ela serve só para marcar pontos neste placar. Não é a senha dos sites da empresa, então escolha uma diferente.</p>
+  <div id="cr-form">
+    <input class="some" type="text" name="username" autocomplete="username" value="domino" tabindex="-1" aria-hidden="true" readonly>
+    <label>Senha nova<input id="cr-1" type="password" autocomplete="new-password" required></label>
+    <label>Repita a senha<input id="cr-2" type="password" autocomplete="new-password" required></label>
+    <p class="erro" id="cr-erro" role="alert"></p>
+    <button class="forte" id="cr-ok">Criar senha</button>
+  </div>
+  <button type="button" class="forte" id="cr-fim" hidden>Começar a marcar</button>
+  <button type="button" class="leve" id="cr-sair" hidden>Fechar</button>
 </form></dialog>
 <div id="aviso" role="status" hidden><span id="av-t"></span><button id="av-b" hidden>Desfazer</button></div>
 
@@ -236,7 +251,7 @@ legend{padding:0 0 6px;font-weight:700}
   <div class="acoes"><button class="leve" id="copiar">Copiar só o texto</button><button class="leve" id="im-sair">Fechar</button></div>
 </div></dialog>
 
-<script src="dados.js?v=00a9eda0"></script>
+<script src="dados.js?v=02db21ed"></script>
 <script src="placar.js?v=709ba3fd"></script>
 </body>
 </html>
