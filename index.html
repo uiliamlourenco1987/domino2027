@@ -207,7 +207,7 @@ legend{padding:0 0 6px;font-weight:700}
   <h2 id="en-h">Entrar para marcar</h2>
   <p>Só quem marca os pontos precisa entrar. Use a senha do dominó.</p>
   <input class="some" type="text" name="username" autocomplete="username" value="domino" tabindex="-1" aria-hidden="true" readonly>
-  <label>Senha<input id="en-senha" type="password" autocomplete="current-password" required></label>
+  <label>Senha<input id="en-senha" type="password" autofocus autocomplete="current-password" required></label>
   <p class="erro" id="en-erro" role="alert"></p>
   <div class="acoes"><button class="forte" id="en-ok">Entrar</button><button type="button" class="leve" id="en-sair">Cancelar</button></div>
 </form></dialog>
@@ -216,7 +216,7 @@ legend{padding:0 0 6px;font-weight:700}
   <p id="cr-t">Ela serve só para marcar pontos neste placar. Não é a senha dos sites da empresa, então escolha uma diferente.</p>
   <div id="cr-form">
     <input class="some" type="text" name="username" autocomplete="username" value="domino" tabindex="-1" aria-hidden="true" readonly>
-    <label>Senha nova<input id="cr-1" type="password" autocomplete="new-password" required></label>
+    <label>Senha nova<input id="cr-1" type="password" autofocus autocomplete="new-password" required></label>
     <label>Repita a senha<input id="cr-2" type="password" autocomplete="new-password" required></label>
     <p class="erro" id="cr-erro" role="alert"></p>
     <button class="forte" id="cr-ok">Criar senha</button>
