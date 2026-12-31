@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://tbbdxyogrlfvinediqjg.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dominó 2027</title>
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--mesa:light-dark(#c41e2a,#3b0a0f);--risco:light-dark(#a81721,#521017);--sobre:light-dark(#fff,#ffeceb);
+--pedra:light-dark(#fff,#140d0d);--ink:light-dark(#1b1414,#f7efee);--fraco:light-dark(#665656,#bba9a7);--fio:light-dark(#ded3d1,#3d2b2b);
+--sol:#ffd02e;--nosol:#1b1414;--chao:light-dark(#fff,#1a0a0b);--sombra:light-dark(#8d111a,#1c0406)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--chao);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,.pts{font-family:"Bowlby One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+.capa{background:#120a06}
+.capa img{display:block;width:100%;max-width:900px;height:auto;margin:auto}
+h1{font-size:clamp(28px,7.5vw,44px)}
+h2{font-size:20px}
+p{margin:0}
+.faixa{padding:20px max(16px,4vw)}
+.dentro{max-width:1080px;margin:auto}
+.mesa{background:var(--mesa);color:var(--sobre);padding-bottom:32px}
+.fase{margin:6px 0 16px;max-width:60ch}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+.chao :focus-visible,dialog :focus-visible{outline-color:var(--ink)}
+.leve{min-height:44px;padding:0 14px;border:2px solid currentColor;border-radius:10px;background:none;font-weight:500}
+.grade{display:grid;gap:26px}
+@media(min-width:760px){.grade{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}}
+
+/* pintas */
+.pt{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;aspect-ratio:1}
+.pt i{width:66%;aspect-ratio:1;border-radius:50%}
+.pt i.on{background:currentColor}
+
+/* ranking: cada jogador é uma pedra deitada */
+#rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#rank li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;background:var(--pedra);color:var(--ink);border-radius:12px;min-height:66px;box-shadow:0 5px 0 var(--sombra);overflow:hidden}
+#rank .pt{width:62px;padding:10px;border-inline-end:2px solid var(--fio)}
+#rank .quem{padding:8px 10px 8px 14px;line-height:1.25}
+#rank b{display:block;font-size:18px;overflow-wrap:anywhere}
+#rank span{color:var(--fraco);font-size:14px}
+#rank .pts{font-size:34px;padding:0 16px;align-self:stretch;display:grid;align-content:center;justify-items:end;min-width:92px}
+#rank .pts small{font:500 13px/1.2 Rubik,sans-serif;color:var(--fraco)}
+#rank .lider .pts{background:var(--sol);color:var(--nosol)}
+#rank .lider .pts small{color:var(--nosol)}
+
+#mandar{width:100%;min-height:50px;margin-top:18px;border:0;border-radius:12px;background:var(--risco);color:var(--sobre);font-weight:700}
+
+/* marcar */
+.marca{display:grid;gap:12px}
+.quatro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quatro button{min-height:52px;padding:6px 10px;border-radius:12px;border:2px solid currentColor;background:none;font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.quatro button[aria-pressed=true]{background:var(--sol);border-color:var(--sol);color:var(--nosol)}
+.quatro.duo button{min-height:84px;font-size:19px;line-height:1.25}
+.pares{display:grid;gap:10px}
+.pares button{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;min-height:60px;padding:8px 12px;border:0;border-radius:12px;background:var(--pedra);color:var(--ink);box-shadow:0 5px 0 var(--sombra);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.pares button i{width:2px;height:36px;background:var(--fio)}
+.pares button[aria-pressed=true]{background:var(--sol);color:var(--nosol)}
+.links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.links button{min-height:44px;border:0;background:none;text-decoration:underline;padding:0 4px}
+.um{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.um .op{padding:4px;justify-content:center;text-align:center;font-size:14px;overflow-wrap:anywhere}
+.tres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+.tres button{border:0;padding:0;background:var(--pedra);color:var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--sombra);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+.tres button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sombra)}
+.tres .pt{width:64px;margin:6px auto}
+.tres div:not(.pt){border-top:2px solid var(--fio);padding:8px 6px 10px;font-weight:500;font-size:14px;line-height:1.2;display:grid;align-content:space-between;gap:6px}
+.tres strong{font-size:15px}
+.tres .ouro{grid-column:1/-1;grid-template:auto/auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 16px 10px 10px;min-height:88px;background:var(--sol);color:var(--nosol);text-align:start}
+.tres .ouro .barata{width:66px;background:#fff;border-radius:10px;padding:5px}
+.ouro b{font-size:20px;line-height:1.15}.ouro b small{display:block;font-size:14px;font-weight:500;margin-top:2px}
+.ouro .val{font:400 38px/1 "Bowlby One","Arial Black",sans-serif;text-align:center}.ouro .val small{display:block;font:500 13px/1.3 Rubik,sans-serif}
+.barata{display:block}
+.dica{min-height:1.45em}
+.dia{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:2px solid var(--fio);background:var(--pedra);color:var(--ink);width:100%}
+.dia input{width:auto;border:0}
+.dia button{min-height:44px;border:0;background:none;text-decoration:underline;padding:0 4px}
+
+/* contador */
+.abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--risco);border-radius:14px;padding:4px;margin-bottom:18px;max-width:560px;scroll-margin-top:8px}
+.abas button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:700;font-size:17px}
+.abas button[aria-selected=true]{background:var(--pedra);color:var(--ink)}
+#t-contador{max-width:560px}
+.lados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lado{display:grid;gap:8px;align-content:start}
+.visor{background:var(--pedra);color:var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--sombra);padding:12px 8px 10px;text-align:center;margin-bottom:6px;display:grid;grid-template-rows:1fr auto;min-height:134px}
+.visor b{align-self:center;line-height:1.2;overflow-wrap:anywhere}
+.visor .pts{font-size:58px;border-top:2px solid var(--fio);margin-top:8px;padding-top:8px}
+.visor.ganhou{background:var(--sol);color:var(--nosol)}
+.bat{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:52px;padding:6px 12px;border:2px solid currentColor;border-radius:12px;background:none;text-align:start;font-weight:500;line-height:1.15}
+.bat b{font-size:19px}
+.bat.ouro{background:var(--sol);border-color:var(--sol);color:var(--nosol);font-weight:700;padding-inline-start:6px;justify-content:flex-start}
+.bat.ouro .barata{width:38px;flex:none;background:#fff;border-radius:8px;padding:3px}
+.fim{background:var(--pedra);color:var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--sombra);padding:16px;display:grid;gap:12px;margin-bottom:6px}
+.fim b{font-size:20px;line-height:1.2}
+.fim mark{background:var(--sol);color:var(--nosol);border-radius:4px;padding:1px 6px}
+.seq{font-size:15px;min-height:1.45em}
+.links-so{min-height:44px;border:0;background:none;text-decoration:underline;justify-self:start;padding:0 4px}
+#t-contador .op{min-height:48px;border-color:currentColor}
+#t-contador .op[aria-pressed=true]{border-color:var(--sol)}
+
+/* parte de baixo */
+.chao .dentro{display:grid;gap:36px;padding-block:12px 90px}
+@media(min-width:760px){.chao .dentro{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 4px;text-align:end;border-bottom:1px solid var(--fio);font-size:15px}
+th{font-weight:500;font-size:13px;color:var(--fraco);vertical-align:bottom}
+th:first-child,td:first-child{text-align:start;overflow-wrap:anywhere}
+td:first-child,td:last-child{font-weight:700}
+.data{font-weight:700;margin:18px 0 2px;display:flex;justify-content:space-between;gap:10px}
+.data span{font-weight:400;color:var(--fraco);font-size:14px}
+.jogo{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;border:0;border-bottom:1px solid var(--fio);background:none;padding:9px 0;min-height:58px}
+.jogo .pt{width:40px;padding:5px;border-radius:7px;border:2px solid var(--ink)}
+.jogo .barata{width:40px;height:40px;padding:3px;border-radius:7px;background:var(--sol)}
+.jogo mark{background:var(--sol);color:var(--nosol);border-radius:4px;padding:1px 6px;font-weight:500}
+.jogo b{display:block;overflow-wrap:anywhere}
+.jogo span{color:var(--fraco);font-size:14px}
+.jogo em{font-style:normal;font-weight:700;font-size:18px}
+.vazio{color:var(--fraco);margin-top:10px}
+.pe{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--chao);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog form{display:grid;gap:14px}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--fraco)}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+legend{padding:0 0 6px;font-weight:700}
+.dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.op{display:flex;justify-content:space-between;gap:8px;min-height:48px;align-items:center;padding:6px 14px;border-radius:10px;border:2px solid var(--fio);background:none;text-align:start;font-weight:500}
+.op[aria-pressed=true]{background:var(--sol);border-color:var(--sol);color:var(--nosol)}
+.acoes{display:flex;gap:10px;flex-wrap:wrap}
+.acoes button{flex:1 1 auto}
+.forte{min-height:48px;border:0;border-radius:10px;padding:0 18px;font-weight:700;background:light-dark(#c41e2a,#ffd02e);color:light-dark(#fff,#1b1414)}
+.erro{color:light-dark(#b3131f,#ff9c94);font-size:15px}
+#d-img{text-align:center;padding:14px}
+#d-img .marca{gap:10px}
+#img{display:block;margin:auto;max-width:100%;max-height:62vh;max-height:62dvh;border-radius:12px;-webkit-touch-callout:default}
+#d-img p{font-size:14px;color:var(--fraco)}
+.pe-pagina{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:90px;color:var(--fraco);font-size:14px;max-width:1080px;margin:auto}
+.pe-pagina button{color:var(--ink);font-size:16px}
+#aviso{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px));margin:auto;max-width:480px;background:#1b1414;color:#fff;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;box-shadow:0 0 0 2px #fff3;z-index:5}
+#aviso button{min-height:44px;border:0;background:var(--sol);color:var(--nosol);border-radius:8px;padding:0 14px;font-weight:700;flex:none}
+</style>
+</head>
+<body>
+<main>
+<div class="capa"><img src="cabecalho.webp" width="1400" height="788" alt="Os 4 Careteiros do Dominó: Uiliam, Sidney, Hoan e Hugo em volta da mesa de dominó, com o retrato do Velho Sidoco, nosso patrono. A resenha continua. O legado também." fetchpriority="high"></div>
+<section class="faixa mesa"><div class="dentro">
+  <h1>Placar 2027</h1>
+  <p class="fase" id="fase">Carregando o placar…</p>
+  <div class="abas" id="abas" role="tablist" aria-label="Telas" hidden><button role="tab" id="a-placar" data-a="placar" aria-controls="t-placar">Placar</button><button role="tab" id="a-contador" data-a="contador" aria-controls="t-contador">Contador</button></div>
+  <div class="marca" id="t-contador" role="tabpanel" aria-labelledby="a-contador" hidden>
+    <div class="marca" id="c-escolha"><h2>Quais são as duplas de hoje?</h2><div class="pares" id="c-pares"></div></div>
+    <div class="marca" id="c-jogo">
+      <fieldset><legend>Quem começou com o carrão de sena?</legend><div class="um" id="c-quem"></div></fieldset>
+      <h2 id="c-h">Quem fechar 4 pontos ganha a bola</h2>
+      <div class="lados" id="c-lados"></div>
+      <div class="fim" id="c-fim" role="status" hidden></div>
+      <p class="seq" id="c-seq"></p>
+      <div class="links"><button id="c-volta">Desfazer batida</button><button id="c-zera">Zerar contador</button><button id="c-troca">Trocar duplas</button></div>
+    </div>
+    <button class="links-so" id="c-mantem" hidden>Manter as duplas</button>
+  </div>
+  <div class="grade" id="t-placar">
+    <div><ol id="rank" aria-label="Ranking"></ol><button id="mandar" hidden>Mandar ranking no WhatsApp</button></div>
+    <div class="marca" id="marca" hidden>
+      <h2 id="h-quem">Qual dupla ganhou?</h2>
+      <div class="pares" id="pares" hidden></div>
+      <div class="quatro" id="quem"></div>
+      <div class="links"><button id="trocar">Trocar duplas</button><button id="solo">Só um ganhou</button></div>
+      <div class="marca" id="b-como">
+        <h2>Como foi a vitória?</h2>
+        <div class="tres" id="como"></div>
+        <p class="dica" id="dica" role="status"></p>
+      </div>
+      <div class="dia"><label for="dia">Dia da partida</label><input type="date" id="dia"><button id="hoje" hidden>Voltar para hoje</button></div>
+    </div>
+  </div>
+</div></section>
+<section class="faixa chao" id="baixo" hidden><div class="dentro">
+  <div><h2>Vitórias de cada um</h2>
+    <table><thead><tr><th>Jogador</th><th>Baratada</th><th>Pontos corridos</th><th>Bola normal</th><th>Pontos</th></tr></thead><tbody id="tab"></tbody></table>
+    <div class="pe"><button class="leve" id="nomes" hidden>Editar nomes</button></div></div>
+  <div><h2>Partidas</h2><div id="hist"></div><div class="pe"><button class="leve" id="mais" hidden>Ver mais dias</button></div></div>
+</div></section>
+<footer class="faixa chao pe-pagina"><p id="atual"></p><button class="leve" id="entrar">Entrar para marcar</button></footer>
+</main>
+<dialog id="d-entrar" aria-labelledby="en-h"><form id="f-entrar">
+  <h2 id="en-h">Entrar para marcar</h2>
+  <p>Só quem marca os pontos precisa entrar.</p>
+  <label>E-mail<input id="en-email" type="email" autocomplete="username" autocapitalize="none" required></label>
+  <label>Senha<input id="en-senha" type="password" autocomplete="current-password" required></label>
+  <p class="erro" id="en-erro" role="alert"></p>
+  <div class="acoes"><button class="forte" id="en-ok">Entrar</button><button type="button" class="leve" id="en-sair">Cancelar</button></div>
+</form></dialog>
+<div id="aviso" role="status" hidden><span id="av-t"></span><button id="av-b" hidden>Desfazer</button></div>
+
+<dialog id="d-jogo" aria-labelledby="dj-h"><form method="dialog">
+  <h2 id="dj-h">Corrigir partida</h2>
+  <fieldset><legend>Dupla que ganhou</legend><div class="dupla" id="ed-quem"></div></fieldset>
+  <fieldset><legend>Ou só um ganhou</legend><div class="um" id="ed-um"></div></fieldset>
+  <fieldset><legend>Como foi a vitória</legend><div class="marca" style="gap:8px" id="ed-como"></div></fieldset>
+  <fieldset><legend>Quem começou com o carrão de sena</legend><div class="um" id="ed-sai"></div></fieldset>
+  <label>Dia da partida<input type="date" id="ed-dia"></label>
+  <p class="erro" id="ed-erro" role="alert"></p>
+  <div class="acoes"><button type="button" class="forte" id="ed-salvar">Salvar</button><button type="button" class="leve" id="ed-apagar">Apagar partida</button><button type="button" class="leve" id="ed-sair">Cancelar</button></div>
+</form></dialog>
+
+<dialog id="d-nomes" aria-labelledby="dn-h"><form method="dialog">
+  <h2 id="dn-h">Nomes e apelidos</h2>
+  <div class="marca" id="nm"></div>
+  <p class="erro" id="nm-erro" role="alert"></p>
+  <div class="acoes"><button type="button" class="forte" id="nm-salvar">Salvar</button><button type="button" class="leve" id="nm-sair">Cancelar</button></div>
+</form></dialog>
+
+<dialog id="d-img" aria-label="Ranking em imagem"><div class="marca">
+  <img id="img" alt="Ranking do dominó em imagem">
+  <button class="forte" id="im-mandar" hidden>Compartilhar imagem</button>
+  <p id="im-dica"></p>
+  <div class="acoes"><button class="leve" id="copiar">Copiar só o texto</button><button class="leve" id="im-sair">Fechar</button></div>
+</div></dialog>
+
+<script src="dados.js"></script>
+<script src="placar.js"></script>
+</body>
+</html>

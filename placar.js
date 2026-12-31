@@ -1,0 +1,400 @@
+{
+const $=i=>document.getElementById(i);
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const INI='2027-01-01',FIM='2027-12-31';
+// k = tipo de vitória. Os pontos saem daqui, nunca do que está salvo.
+const TIPOS={baratada:{n:'Careta de baratada',p:4},corridos:{n:'Careta de pontos corridos',p:3},bola:{n:'Bola normal',p:1}};
+const BARATA='<svg class="barata" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#4a1f0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9Q18 3 11 3M26 9Q30 3 37 3M17 20 9 16 6 20M31 20l8-4 3 4M16 27H8l-3 5M32 27h8l3 5M18 35l-7 4-1 6M30 35l7 4 1 6"/></g><ellipse cx="24" cy="29" rx="9" ry="15" fill="#8a3c14"/><path d="M24 17v26" stroke="#4a1f0b" stroke-width="1.5"/><path d="M19 21q-3 8 0 15" fill="none" stroke="#c97a45" stroke-width="2" stroke-linecap="round"/><ellipse cx="24" cy="14" rx="7" ry="5.5" fill="#5c270d"/></svg>';
+// Com quatro jogadores só existem três jeitos de formar as duplas.
+const PARES=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+const ORDEM=Object.keys(TIPOS);
+const PINTAS=[[],[4],[2,6],[2,4,6],[0,2,6,8]];
+const pt=n=>`<div class="pt" aria-hidden="true">${[...Array(9)].map((_,i)=>`<i${PINTAS[n].includes(i)?' class="on"':''}></i>`).join('')}</div>`;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hoje=()=>iso(new Date());
+const lerDia=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
+const dataOk=s=>/^\d{4}-\d\d-\d\d$/.test(s);
+const curto=s=>s.slice(8)+'/'+s.slice(5,7);
+const pontos=n=>n+(n===1?' ponto':' pontos');
+const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a.at(-1);
+
+let baixar=null,foto=null,db=null,edita=false,jogadores=null,jogos=[],pronto=false;
+// Batidas dentro da bola. A primeira dupla a chegar a 4 fecha.
+const BATIDAS={simples:{n:'Batida simples',p:1},carrao:{n:'Carrão',p:2},empate:{n:'Empate',p:2},ecarrao:{n:'Empate de carrão',p:3},baratada:{n:'Careta de baratada',p:4}};
+const FECHA=4,VAZIO={id:null,dia:null,par:null,s:null,h:[],t:0};
+let cont=VAZIO,aba='placar',cTroca=false,lancando=false;
+let duplas=null,duplasOk=false,solo=false,trocando=false,parEsc=null;
+let sel=[],diaEsc=null,ed=null,rasc=null,nDias=7,problema='';
+
+const nome=i=>jogadores?.[i]?.nome||'Jogador '+(i+1);
+const nomes=w=>lista(w.map(nome));
+const aquec=()=>hoje()<INI;
+const acabou=()=>hoje()>FIM;
+const valem=()=>jogos.filter(j=>aquec()?j.d<INI:j.d>=INI&&j.d<=FIM);
+const maxDia=()=>acabou()?FIM:hoje();
+const minDia=()=>aquec()?'':INI;
+
+function soma(){
+  const r=[0,1,2,3].map(i=>({i,pts:0,hj:0,n:0,bola:0,corridos:0,baratada:0})),h=hoje();
+  for(const j of valem())for(const i of j.w){const p=TIPOS[j.k].p;r[i].pts+=p;r[i].n++;r[i][j.k]++;if(j.d===h)r[i].hj+=p}
+  return r;
+}
+function ranking(){
+  const r=soma().sort((a,b)=>b.pts-a.pts||a.i-b.i);
+  for(const x of r)x.pos=x.pts?1+r.filter(y=>y.pts>x.pts).length:0;
+  return r;
+}
+
+function desenha(){
+  const r=ranking();
+  $('fase').textContent=problema||(!pronto?'Carregando o placar…':aquec()?'Aquecimento de 2026. Em 1º de janeiro o placar começa do zero.':acabou()?`Temporada encerrada. ${r[0].pts?`Venceu ${lista(r.filter(x=>x.pos===1).map(x=>nome(x.i)))}.`:''}`:'Valendo de 1º de janeiro a 31 de dezembro.');
+  $('rank').innerHTML=pronto?r.map(x=>`<li${x.pos===1?' class="lider"':''}>${pt(x.pos)}<div class="quem"><b>${e(nome(x.i))}</b><span>${e(jogadores?.[x.i]?.apelido||'')}</span></div><div class="pts">${x.pts}<small>${x.hj?'+'+x.hj+' hoje':x.pts===1?'ponto':'pontos'}</small></div></li>`).join(''):'';
+  $('baixo').hidden=$('mandar').hidden=!pronto;
+  const pode=pronto&&edita&&duplasOk&&!acabou(),conta=pode&&aba==='contador';
+  $('marca').hidden=!pode;$('abas').hidden=!pode;
+  $('t-contador').hidden=!conta;$('t-placar').hidden=conta;
+  if(conta){$('baixo').hidden=true;$('fase').hidden=!problema}else $('fase').hidden=false;
+  for(const b of $('abas').children){const a=b.dataset.a===(conta?'contador':'placar');b.setAttribute('aria-selected',a);b.tabIndex=a?0:-1}
+  $('nomes').hidden=!edita;
+  if(!pronto)return;
+  $('tab').innerHTML=r.map(x=>`<tr><td>${e(nome(x.i))}</td><td>${x.baratada}</td><td>${x.corridos}</td><td>${x.bola}</td><td>${x.pts}</td></tr>`).join('');
+  marcar();historico();if(conta)contador();
+}
+const ontem=()=>{const d=new Date();d.setDate(d.getDate()-1);return iso(d)};
+const parDe=w=>PARES.findIndex(p=>p.some(x=>x.length===w.length&&x.every(i=>w.includes(i))));
+// Duplas em uso. Hoje: as salvas, que valem até as 6h se o jogo virar a noite.
+// Em outro dia: as escolhidas agora ou as da última partida daquele dia.
+function parAtual(){
+  if(diaEsc){
+    if(parEsc!==null)return parEsc;
+    const u=jogos.filter(j=>j.d===diaEsc&&j.w.length===2).sort((a,b)=>b.t-a.t)[0];
+    return u?parDe(u.w):null;
+  }
+  return parHoje();
+}
+function parHoje(){
+  const d=duplas;
+  return d&&PARES[d.par]&&(d.dia===hoje()||(d.dia===ontem()&&new Date().getHours()<6))?d.par:null;
+}
+const botoesPares=(par,x)=>PARES.map((p,i)=>`<button id="${x}${i}" data-p="${i}" aria-pressed="${i===par}"><span>${e(nomes(p[0]))}</span><i aria-hidden="true"></i><span>${e(nomes(p[1]))}</span></button>`).join('');
+function marcar(){
+  const par=parAtual(),escolhe=!solo&&(trocando||par===null);
+  $('h-quem').textContent=solo?'Quem ganhou?':escolhe?(diaEsc?`Quais eram as duplas em ${curto(diaEsc)}?`:'Quais são as duplas de hoje?'):'Qual dupla ganhou?';
+  $('pares').hidden=!escolhe;$('quem').hidden=escolhe;$('b-como').hidden=escolhe;
+  if(escolhe)$('pares').innerHTML=botoesPares(par,'p');
+  else{
+    const ops=solo?[[0],[1],[2],[3]]:PARES[par];
+    if(sel.length&&!ops.some(o=>o.join()===sel.join()))sel=[];
+    $('quem').className='quatro'+(solo?'':' duo');
+    $('quem').innerHTML=ops.map((o,i)=>`<button id="q${i}" data-w="${o}" aria-pressed="${o.join()===sel.join()}">${e(nomes(o))}</button>`).join('');
+  }
+  $('trocar').hidden=solo||par===null;$('trocar').textContent=trocando?'Manter as duplas':'Trocar duplas';
+  $('solo').textContent=solo?'Marcar por dupla':'Só um ganhou';
+  const d=$('dia');d.max=maxDia();d.min=minDia();
+  if(document.activeElement!==d)d.value=diaEsc||hoje();
+  $('hoje').hidden=!diaEsc;
+}
+function historico(){
+  const g=Map.groupBy?Map.groupBy(valem(),j=>j.d):valem().reduce((m,j)=>m.set(j.d,[...(m.get(j.d)||[]),j]),new Map());
+  const dias=[...g.keys()].sort().reverse(),tag=edita?'button':'div';
+  $('hist').innerHTML=dias.length?dias.slice(0,nDias).map(d=>{
+    const l=g.get(d).sort((a,b)=>b.t-a.t);
+    return `<h3 class="data" style="font-size:16px">${e(lerDia(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}<span>${l.length} ${l.length===1?'partida':'partidas'}</span></h3>`+l.map(j=>{
+      const t=new Date(j.t),h=iso(t)===j.d?', '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+      return `<${tag} class="jogo" data-id="${e(j.id)}"${edita?` aria-label="Corrigir: ${e(nomes(j.w))}, ${TIPOS[j.k].n}"`:''}>${j.k==='baratada'?BARATA:pt(TIPOS[j.k].p)}<div><b>${e(nomes(j.w))}</b><span>${j.k==='baratada'?'<mark>'+TIPOS[j.k].n+'</mark>':TIPOS[j.k].n}${j.f?`, ${j.f[0]} a ${j.f[1]}`:''}${h}${j.s!==null?`<br>${e(nome(j.s))} começou`:''}</span></div><em>+${TIPOS[j.k].p}</em></${tag}>`}).join('')}).join('')
+    :`<p class="vazio">Nenhuma partida marcada ainda.${edita?' Escolha as duplas, toque em quem ganhou e no tipo de vitória.':''}</p>`;
+  $('mais').hidden=dias.length<=nDias;
+}
+
+let relogio;
+function avisa(t,desfaz){
+  clearTimeout(relogio);$('av-t').textContent=t;$('av-b').hidden=!desfaz;$('av-b').onclick=desfaz||null;$('aviso').hidden=false;
+  relogio=setTimeout(()=>$('aviso').hidden=true,desfaz?9000:5000);
+}
+
+// Um documento por dia de lançamento; cada partida é uma chave dentro dele.
+// Apagar só marca x:true, então dá para desfazer e nada se perde.
+let fila=Promise.resolve();
+function grava(dia,id,dado){
+  const vai=async()=>{
+    const ref=db.doc('dias/'+dia),corpo={jogos:{[id]:dado}};
+    const tenta=async()=>{
+      try{await ref.update(corpo)}
+      catch(x){
+        if(x?.code!=='invalid_argument')throw x;
+        const s=await ref.get();
+        if(s.exists||s.metadata?.fromCache)throw x;
+        await ref.set(corpo);
+      }
+    };
+    try{await tenta()}catch(x){if(x?.code!=='unavailable')throw x;await new Promise(r=>setTimeout(r,600+Math.random()*600));await tenta()}
+  };
+  const p=fila.then(vai);fila=p.catch(()=>{});return p;
+}
+const falhou=x=>avisa(x?.code==='invalid_argument'?'Só quem pode editar este placar consegue marcar.':'Não salvou. Confira a internet e tente de novo.');
+
+async function novo(k){
+  if(!sel.length){$('dica').textContent=solo?'Primeiro toque em quem ganhou.':'Primeiro toque na dupla que ganhou.';return}
+  $('dica').textContent='';
+  const eraSolo=solo,w=[...sel].sort(),d=diaEsc||hoje(),dia=hoje(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  sel=[];solo=false;marcar();avisa('Salvando…');
+  try{
+    await grava(dia,id,{d,k,w,t:Date.now(),x:false});
+    avisa(`${k==='baratada'?'Baratada! ':''}+${TIPOS[k].p} para ${nomes(w)}${d!==dia?' em '+curto(d):''}`,()=>apaga(dia,id));
+  }catch(x){sel=w;solo=eraSolo;marcar();falhou(x)}
+}
+async function apaga(dia,id){
+  avisa('Apagando…');
+  try{await grava(dia,id,{x:true});avisa('Partida apagada',async()=>{avisa('Voltando…');try{await grava(dia,id,{x:false});avisa('Partida de volta no placar')}catch(x){falhou(x)}})}catch(x){falhou(x)}
+}
+
+// corrigir partida
+const quemSai=(s,x)=>[0,1,2,3].map(i=>`<button type="button" class="op" id="${x}${i}" data-s="${i}" aria-pressed="${s===i}">${e(nome(i))}</button>`).join('');
+function pintaEd(){
+  const op=o=>`<button type="button" class="op" id="eq${o.join('')}" data-w="${o}" aria-pressed="${o.join()===ed.w.join()}">${e(nomes(o))}</button>`;
+  $('ed-quem').innerHTML=PARES.flat().map(op).join('');$('ed-um').innerHTML=[[0],[1],[2],[3]].map(op).join('');
+  $('ed-como').innerHTML=ORDEM.map(k=>`<button type="button" class="op" id="ek-${k}" data-k="${k}" aria-pressed="${ed.k===k}"><span>${TIPOS[k].n}</span><b>+${TIPOS[k].p}</b></button>`).join('');
+  $('ed-sai').innerHTML=quemSai(ed.s,'es');
+  $('ed-dia').max=maxDia();$('ed-dia').min=minDia();$('ed-dia').value=ed.d;
+}
+function abreEd(){$('ed-erro').textContent='';pintaEd();if(!$('d-jogo').open)$('d-jogo').showModal()}
+$('hist').onclick=v=>{const b=v.target.closest('button.jogo');if(!b)return;const j=jogos.find(j=>j.id===b.dataset.id);if(j){ed={dia:j.dia,id:j.id,k:j.k,w:[...j.w].sort(),d:j.d,s:j.s,f:j.f,o:j.k+j.w};abreEd()}};
+$('ed-quem').onclick=$('ed-um').onclick=v=>{const b=v.target.closest('[data-w]');if(!b)return;ed.w=b.dataset.w.split(',').map(Number);pintaEd();$(b.id).focus()};
+$('ed-como').onclick=v=>{const b=v.target.closest('[data-k]');if(!b)return;ed.k=b.dataset.k;pintaEd();$('ek-'+ed.k).focus()};
+$('ed-sai').onclick=v=>{const b=v.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;ed.s=ed.s===i?null:i;pintaEd();$(b.id).focus()};
+$('ed-dia').onchange=v=>{ed.d=v.target.value};
+const foraDoPrazo=d=>!dataOk(d)||d>maxDia()||(minDia()&&d<minDia());
+$('ed-salvar').onclick=async()=>{
+  if(foraDoPrazo(ed.d)){$('ed-erro').textContent='Escolha um dia válido, até hoje.';return}
+  const{dia,id,k,w,d,s,f,o}=ed;$('d-jogo').close();avisa('Salvando…');
+  // Se mudou o ganhador ou o tipo, o resultado do contador já não vale.
+  try{await grava(dia,id,{k,w:w.sort(),d,s,f:o===k+w?f:null});avisa('Partida corrigida')}catch(x){falhou(x)}
+};
+$('ed-apagar').onclick=()=>{const{dia,id}=ed;$('d-jogo').close();apaga(dia,id)};
+$('ed-sair').onclick=()=>$('d-jogo').close();
+$('d-jogo').addEventListener('close',()=>{ed=null});
+
+// nomes
+function abreNm(){
+  $('nm-erro').textContent='';
+  $('nm').innerHTML=rasc.map((j,i)=>`<div class="dupla"><label>Nome<input id="nm-n${i}" data-i="${i}" data-c="nome" maxlength="24" autocomplete="off" value="${e(j.nome)}"></label><label>Apelido<input id="nm-a${i}" data-i="${i}" data-c="apelido" maxlength="32" autocomplete="off" value="${e(j.apelido)}"></label></div>`).join('');
+  if(!$('d-nomes').open)$('d-nomes').showModal();
+}
+$('nomes').onclick=()=>{rasc=[0,1,2,3].map(i=>({nome:nome(i),apelido:jogadores?.[i]?.apelido||''}));abreNm()};
+$('nm').oninput=v=>{const{i,c}=v.target.dataset;rasc[i][c]=v.target.value};
+$('nm-salvar').onclick=async()=>{
+  const l=rasc.map(j=>({nome:j.nome.trim(),apelido:j.apelido.trim()}));
+  if(l.some(j=>!j.nome)){$('nm-erro').textContent='Cada jogador precisa de um nome.';return}
+  $('d-nomes').close();avisa('Salvando…');
+  try{await db.doc('config/jogadores').set({lista:l});avisa('Nomes salvos')}catch(x){falhou(x)}
+};
+$('nm-sair').onclick=()=>$('d-nomes').close();
+$('d-nomes').addEventListener('close',()=>{rasc=null});
+
+// marcar
+$('quem').onclick=v=>{const b=v.target.closest('[data-w]');if(!b)return;const w=b.dataset.w.split(',').map(Number);sel=w.join()===sel.join()?[]:w;$('dica').textContent='';marcar();$(b.id).focus({preventScroll:true})};
+$('pares').onclick=async v=>{
+  const b=v.target.closest('[data-p]');if(!b)return;
+  const par=+b.dataset.p;sel=[];trocando=false;$('dica').textContent='';
+  if(diaEsc){parEsc=par;marcar();return}
+  escolheHoje(par);
+};
+async function escolheHoje(par){
+  const antes=duplas;duplas={dia:hoje(),par};desenha();
+  try{await db.doc('config/duplas').set(duplas)}catch(x){duplas=antes;desenha();falhou(x)}
+}
+$('trocar').onclick=()=>{trocando=!trocando;sel=[];marcar()};
+$('solo').onclick=()=>{solo=!solo;trocando=false;sel=[];$('dica').textContent='';marcar()};
+$('como').innerHTML=ORDEM.map(k=>k==='baratada'?`<button class="ouro" id="k-${k}" data-k="${k}">${BARATA}<b>${TIPOS[k].n}<small>na primeira rodada</small></b><span class="val">${TIPOS[k].p}<small>pontos</small></span></button>`:`<button id="k-${k}" data-k="${k}">${pt(TIPOS[k].p)}<div><span>${TIPOS[k].n}</span><strong>${pontos(TIPOS[k].p)}</strong></div></button>`).join('');
+$('como').onclick=v=>{const b=v.target.closest('[data-k]');if(b)novo(b.dataset.k)};
+$('dia').onchange=v=>{const d=v.target.value;if(foraDoPrazo(d)){diaEsc=null;v.target.value=hoje();$('dica').textContent='Escolha um dia válido, até hoje.'}else{diaEsc=d===hoje()?null:d;$('dica').textContent=''}parEsc=null;trocando=false;sel=[];marcar();$('hoje').hidden=!diaEsc};
+$('hoje').onclick=()=>{diaEsc=null;parEsc=null;trocando=false;sel=[];$('dia').value=hoje();marcar()};
+
+// ---- contador ----
+// A contagem fica no banco (config/contador) e numa cópia neste aparelho; vale a mais nova.
+const LS='domino2027-contador';
+function leCont(c){
+  if(!c||!Array.isArray(c.h))return null;
+  const h=c.h.filter(x=>x&&(x.l===0||x.l===1)&&Object.hasOwn(BATIDAS,x.b)).map(x=>({l:x.l,b:x.b}));
+  const ok=PARES[c.par]&&typeof c.id==='string'&&dataOk(String(c.dia));
+  return{id:ok?c.id:null,dia:ok?c.dia:null,par:ok?c.par:null,s:[0,1,2,3].includes(c.s)?c.s:null,h:ok?h:[],t:Number(c.t)||0};
+}
+const placarBola=()=>cont.h.reduce((a,x)=>{a[x.l]+=BATIDAS[x.b].p;return a},[0,0]);
+// Quem chegou a 4 e que tipo de vitória foi.
+function fechou(){
+  const p=placarBola(),l=p.findIndex(x=>x>=FECHA);
+  if(l<0)return null;
+  return{l,f:[p[l],p[1-l]],k:cont.h.some(x=>x.b==='baratada')?'baratada':p[1-l]===0?'corridos':'bola'};
+}
+let subindo=false,sujo=false;
+async function sobe(){
+  if(!db||!edita)return;
+  if(subindo){sujo=true;return}
+  subindo=true;
+  try{do{sujo=false;await db.doc('config/contador').set({...cont})}while(sujo)}
+  catch(x){x?.code==='invalid_argument'?falhou(x):avisa('Sem conexão. A contagem está guardada neste aparelho.')}
+  subindo=false;
+}
+function guarda(c){
+  cont={...c,t:Math.max(Date.now(),cont.t+1)};
+  try{localStorage.setItem(LS,JSON.stringify(cont))}catch{}
+  contador();sobe();
+}
+function contador(){
+  const par=cont.h.length?cont.par:parHoje(),escolhe=par===null||(cTroca&&!cont.h.length);
+  $('c-escolha').hidden=!escolhe;$('c-jogo').hidden=escolhe;$('c-mantem').hidden=!(escolhe&&par!==null);
+  if(escolhe){$('c-pares').innerHTML=botoesPares(par,'cp');return}
+  const p=placarBola(),fim=fechou(),zero=!cont.h.length;
+  $('c-lados').innerHTML=PARES[par].map((w,l)=>`<section class="lado" aria-label="${e(nomes(w))}"><div class="visor${fim?.l===l?' ganhou':''}"><b>${e(nomes(w))}</b><span class="pts">${p[l]}</span></div>${fim?'':Object.keys(BATIDAS).filter(b=>b!=='baratada'||zero).map(b=>b==='baratada'?`<button class="bat ouro" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}: ${e(nomes(w))}, fecha a bola">${BARATA}<span>Baratada na primeira</span></button>`:`<button class="bat" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}, ${pontos(BATIDAS[b].p)}: ${e(nomes(w))}"><span>${BATIDAS[b].n}</span><b>+${BATIDAS[b].p}</b></button>`).join('')}</section>`).join('');
+  $('c-fim').hidden=!fim;
+  $('c-h').textContent=fim?'Bola fechada':'Quem fechar 4 pontos ganha a bola';
+  if(fim)$('c-fim').innerHTML=`<b>${e(nomes(PARES[par][fim.l]))}: ${fim.f[0]} a ${fim.f[1]}</b><span>${fim.k==='baratada'?`<mark>${TIPOS[fim.k].n}</mark>`:TIPOS[fim.k].n}, ${pontos(TIPOS[fim.k].p)} no ranking para cada um.</span><button class="forte" id="c-lanca"${lancando?' disabled':''}>Lançar no placar</button>`;
+  $('c-seq').textContent=zero?'':'Batidas: '+cont.h.map(x=>`${nomes(PARES[par][x.l])} +${BATIDAS[x.b].p}`).join(', ');
+  $('c-volta').hidden=$('c-zera').hidden=zero;$('c-troca').hidden=!zero;
+  $('c-volta').disabled=$('c-zera').disabled=lancando;
+  $('c-quem').innerHTML=quemSai(cont.s,'cs');
+}
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+$('c-lados').onclick=v=>{
+  const b=v.target.closest('[data-b]');if(!b||fechou()||lancando)return;
+  const par=cont.h.length?cont.par:parHoje();if(par===null)return;
+  const c=cont.h.length?cont:{...cont,id:novoId(),dia:hoje(),par};
+  $('aviso').hidden=true;
+  guarda({...c,h:[...cont.h,{l:+b.dataset.l,b:b.dataset.b}]});
+  ($(b.id)||$('c-lanca'))?.focus({preventScroll:true});
+};
+$('c-quem').onclick=v=>{const b=v.target.closest('[data-s]');if(!b||lancando)return;const i=+b.dataset.s;guarda({...cont,s:cont.s===i?null:i});$(b.id).focus({preventScroll:true})};
+$('c-volta').onclick=()=>{if(!lancando&&cont.h.length)guarda({...cont,h:cont.h.slice(0,-1)})};
+$('c-zera').onclick=()=>{if(lancando)return;const antes=cont;guarda({...VAZIO});avisa('Contador zerado',()=>{if(!cont.h.length)guarda(antes);$('aviso').hidden=true})};
+$('c-troca').onclick=()=>{cTroca=true;contador()};
+$('c-mantem').onclick=()=>{cTroca=false;contador()};
+$('c-pares').onclick=v=>{const b=v.target.closest('[data-p]');if(!b)return;cTroca=false;escolheHoje(+b.dataset.p)};
+$('c-fim').onclick=async v=>{
+  if(!v.target.closest('#c-lanca')||lancando)return;
+  const fim=fechou();if(!fim)return;
+  // O id nasce na primeira batida: tentar de novo nunca lança a mesma bola duas vezes.
+  const{id,dia,par,s}=cont,w=PARES[par][fim.l];
+  lancando=true;contador();avisa('Salvando…');
+  try{
+    await grava(dia,id,{d:hoje(),k:fim.k,w,t:Date.now(),x:false,s,f:fim.f});
+    lancando=false;guarda({...VAZIO});
+    avisa(`${fim.k==='baratada'?'Baratada! ':''}+${TIPOS[fim.k].p} para ${nomes(w)}`,()=>apaga(dia,id));
+  }catch(x){lancando=false;contador();falhou(x)}
+};
+function vaiAba(a){aba=a;cTroca=false;desenha()}
+$('abas').onclick=v=>{const b=v.target.closest('[data-a]');if(!b)return;vaiAba(b.dataset.a);$('abas').scrollIntoView?.({block:'start'})};
+$('abas').onkeydown=v=>{if(v.key!=='ArrowLeft'&&v.key!=='ArrowRight')return;vaiAba(aba==='placar'?'contador':'placar');$('a-'+aba).focus()};
+$('mais').onclick=()=>{nDias+=14;historico()};
+/*IMG*/
+// Pódio desenhado em canvas. v={titulo,ate,r:[{pos,nome,apelido,pts}x4],barata,hoje,total}
+const IW=1080,IH=1640;
+function pinta(c,v){
+  const cor={mesa:'#c41e2a',risco:'#a81721',som:'#8d111a',sol:'#ffd02e',ink:'#1b1414',fraco:'#665656',fio:'#ded3d1'};
+  const F='"Bowlby One","Arial Black",sans-serif',R='Rubik,Arial,sans-serif';
+  const cx=(t,x,y,max,tam,fam,peso,fill,al='center')=>{let z=tam;do{c.font=`${peso} ${z}px ${fam}`;z-=2}while(c.measureText(t).width>max&&z>18);c.fillStyle=fill;c.textAlign=al;c.fillText(t,x,y)};
+  const pedra=(x,y,w,h,f,q=14)=>{for(const[dy,k]of[[q,cor.som],[0,f]]){c.fillStyle=k;c.beginPath();c.roundRect(x,y+dy,w,h,30);c.fill()}};
+  const pip=(n,x,y,t)=>{c.fillStyle=cor.ink;for(const i of PINTAS[n]){c.beginPath();c.arc(x+t*(.5+i%3)/3,y+t*(.5+Math.floor(i/3))/3,t*.115,0,7);c.fill()}};
+  const quebra=(t,max,tam)=>{let z=tam;for(;;){c.font=`500 ${z}px ${R}`;const l=[''];for(const p of t.split(' ')){const j=(l.at(-1)+' '+p).trim();if(c.measureText(j).width<=max||!l.at(-1))l[l.length-1]=j;else l.push(p)}
+    if((l.length<=2&&l.every(k=>c.measureText(k).width<=max))||z<=20)return[l.slice(0,2),z];z-=2}};
+  c.textBaseline='alphabetic';
+  c.fillStyle=cor.mesa;c.fillRect(0,0,IW,IH);
+  c.fillStyle=cor.risco;c.fillRect(0,1010,IW,IH-1010);
+  cx(v.titulo,IW/2,150,960,104,F,400,'#fff');
+  cx(v.ate,IW/2,215,960,40,R,500,'#fff');
+  const base=1010;
+  [[1,60,590],[0,385,700],[2,710,510]].forEach(([n,x,h])=>{
+    const j=v.r[n],w=310,y=base-h,m=x+w/2,meio=y+h-330,q=Math.min(230,h-370);
+    pedra(x,y,w,h,j.pos===1?cor.sol:'#fff');
+    pip(j.pos,m-q/2,y+(h-330-q)/2,q);
+    c.fillStyle=j.pos===1?cor.ink:cor.fio;c.fillRect(x+26,meio,w-52,5);
+    cx(String(j.pts),m,meio+125,w-50,112,F,400,cor.ink);
+    cx(j.pts===1?'ponto':'pontos',m,meio+165,w-50,30,R,500,j.pos===1?cor.ink:cor.fraco);
+    cx(j.nome,m,meio+222,w-40,46,R,700,cor.ink);
+    const[l,z]=quebra(j.apelido,w-40,30);
+    l.forEach((t,i)=>cx(t,m,meio+262+i*36,w-36,z,R,500,j.pos===1?cor.ink:cor.fraco));
+  });
+  const u=v.r[3],y=1090,h=190;
+  pedra(60,y,960,h,u.pos===1?cor.sol:'#fff');
+  pip(u.pos,80,y+20,150);
+  c.fillStyle=u.pos===1?cor.ink:cor.fio;c.fillRect(250,y+24,5,h-48);
+  cx(u.nome,290,y+(u.apelido?90:112),430,54,R,700,cor.ink,'left');
+  cx(u.apelido,290,y+138,430,34,R,500,u.pos===1?cor.ink:cor.fraco,'left');
+  cx(String(u.pts),870,y+112,230,100,F,400,cor.ink);
+  cx(u.pts===1?'ponto':'pontos',870,y+154,230,30,R,500,u.pos===1?cor.ink:cor.fraco);
+  const pe=[];
+  if(v.barata)pe.push(['Caretas de baratada',v.barata,cor.sol]);
+  pe.push(v.hoje?['Pontos de hoje',v.hoje,'#fff']:['Partidas jogadas',v.total,'#fff']);
+  pe.forEach(([a,b,f],i)=>{const y=(pe.length>1?1366:1430)+i*136;cx(a,IW/2,y,960,36,R,500,f);cx(b,IW/2,y+58,960,46,R,700,f)});
+}
+/*FIM*/
+function resumo(){
+  const r=ranking(),hj=r.filter(x=>x.hj).sort((a,b)=>b.hj-a.hj),n=valem().length;
+  return{titulo:aquec()?'Aquecimento':'Dominó 2027',ate:(aquec()?'Dominó 2026, até ':'Placar até ')+lerDia(maxDia()).toLocaleDateString('pt-BR',{day:'numeric',month:'long'}),
+    r:r.map(x=>({pos:x.pos,nome:nome(x.i),apelido:jogadores?.[x.i]?.apelido||'',pts:x.pts})),hoje:hj.map(x=>`${nome(x.i)} +${x.hj}`).join('  '),barata:[...r].filter(x=>x.baratada).sort((a,b)=>b.baratada-a.baratada).map(x=>`${nome(x.i)} ${x.baratada}`).join('  '),total:String(n)};
+}
+$('mandar').onclick=async()=>{
+  const b=$('mandar');b.disabled=true;
+  try{
+    await Promise.race([Promise.all(['400 100px "Bowlby One"','500 30px Rubik','700 46px Rubik'].map(f=>document.fonts.load(f,'Dominó 0123'))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
+    const k=document.createElement('canvas');k.width=IW;k.height=IH;pinta(k.getContext('2d'),resumo());
+    foto=await new Promise((ok,no)=>k.toBlob(x=>x?ok(x):no(),'image/png'));
+    $('img').src=k.toDataURL('image/png');
+    $('im-mandar').hidden=!baixar;
+    $('im-dica').textContent=baixar?'Escolha o WhatsApp na lista. Se ela não abrir, segure o dedo na imagem ou tire um print.':'Segure o dedo na imagem para compartilhar, ou tire um print.';
+    $('d-img').showModal();
+  }catch{avisa('Não consegui montar a imagem. Tente de novo.')}
+  b.disabled=false;
+};
+$('im-mandar').onclick=()=>{
+  baixar.save({filename:'domino-2027.png',data:foto}).catch(x=>{if(x?.code!=='declined')$('im-dica').textContent='O compartilhamento não abriu aqui. Segure o dedo na imagem ou tire um print.'});
+};
+$('im-sair').onclick=()=>$('d-img').close();
+$('copiar').onclick=()=>{
+  const r=ranking(),hj=r.filter(x=>x.hj).sort((a,b)=>b.hj-a.hj),ap=i=>jogadores?.[i]?.apelido;
+  const t=[`*${aquec()?'Dominó, aquecimento 2026':'Dominó 2027'}* (até ${curto(maxDia())})`,
+    ...r.map(x=>`${x.pos?x.pos+'º ':''}${nome(x.i)}${ap(x.i)?` (${ap(x.i)})`:''}: ${pontos(x.pts)}`),
+    ...(hj.length?['Hoje: '+hj.map(x=>`${nome(x.i)} +${x.hj}`).join(', ')]:[])].join('\n');
+  navigator.clipboard.writeText(t).then(()=>{$('im-dica').textContent='Texto copiado. É só colar no WhatsApp.'},()=>{$('im-dica').textContent='Não deu para copiar neste aparelho.'});
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)desenha()});
+
+function leJogos(docs){
+  const l=[];
+  for(const s of docs)for(const[id,j]of Object.entries(s.data()?.jogos||{})){
+    if(!j||j.x||!Object.hasOwn(TIPOS,j.k)||!dataOk(String(j.d))||!Array.isArray(j.w))continue;
+    const w=[...new Set(j.w)].filter(i=>[0,1,2,3].includes(i));
+    if(w.length)l.push({id,dia:s.id,k:j.k,w,d:j.d,t:Number(j.t)||0,s:[0,1,2,3].includes(j.s)?j.s:null,f:Array.isArray(j.f)&&j.f.length===2&&j.f.every(Number.isFinite)?j.f:null});
+  }
+  return l;
+}
+async function liga(){
+  claude.use('downloads').then(d=>{baixar=d},()=>{});
+  let ok1=false,ok2=false,abriu=false;
+  const demora=setTimeout(()=>{problema=pronto?'Mostrando a última cópia deste aparelho. Pode estar desatualizada.':'Ainda não consegui carregar o placar. Confira a internet.';desenha()},10000);
+  const[b,u]=await Promise.all([claude.use('db'),claude.use('user').catch(()=>null)]);
+  if(!b){clearTimeout(demora);problema='O placar não abriu. Confira a internet e abra o link de novo.';desenha();return}
+  db=b;edita=(await u?.canEdit?.())??true;
+  const veio=()=>{if(ok1&&ok2){clearTimeout(demora);problema=''}desenha()};
+  const caiu=()=>{clearTimeout(demora);edita=false;problema='A conexão com o placar caiu. Abra o link de novo.';desenha()};
+  db.doc('config/jogadores').onSnapshot(s=>{const l=s.data()?.lista;jogadores=Array.isArray(l)?l:null;if(!s.metadata.fromCache)ok2=true;veio()},caiu);
+  db.doc('config/duplas').onSnapshot(s=>{duplas=s.data()||null;duplasOk=true;desenha()},caiu);
+  db.doc('config/contador').onSnapshot(s=>{
+    const c=leCont(s.data());
+    if(c&&c.t>cont.t){cont=c;try{localStorage.setItem(LS,JSON.stringify(c))}catch{}if(c.h.length&&!abriu)aba='contador';desenha()}
+    else if(!s.metadata.fromCache&&!abriu&&cont.t>(c?.t||0))sobe();
+    if(!s.metadata.fromCache)abriu=true;
+  },caiu);
+  db.collection('dias').limit(1000).onSnapshot(q=>{jogos=leJogos(q.docs);if(!q.metadata.fromCache)ok1=true;if(ok1||q.docs.length)pronto=true;veio()},caiu);
+}
+const comeca=d=>{
+  if(Array.isArray(d?.sel))sel=d.sel;if(d?.diaEsc)diaEsc=d.diaEsc;solo=!!d?.solo;parEsc=d?.parEsc??null;
+  try{cont=leCont(JSON.parse(localStorage.getItem(LS)))||VAZIO}catch{}
+  aba=d?.aba||(cont.h.length?'contador':'placar');
+  desenha();
+  if(d?.ed){ed=d.ed;abreEd()}else if(d?.rasc){rasc=d.rasc;abreNm()}
+  if(window.claude?.use)liga().catch(()=>{problema='Não consegui carregar o placar. Abra o link de novo.';desenha()});
+  else{problema='O placar não abriu. Abra o link de novo.';desenha()}
+};
+window.claude?.hot?.snapshot(()=>({sel,diaEsc,solo,parEsc,ed,rasc,aba}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(comeca);else comeca(window.claude?.hot?.data??{});
+}
