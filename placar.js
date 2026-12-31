@@ -7,7 +7,7 @@ const TIPOS={baratada:{n:'Careta de baratada',p:4},corridos:{n:'Careta de pontos
 const BARATA='<svg class="barata" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#4a1f0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9Q18 3 11 3M26 9Q30 3 37 3M17 20 9 16 6 20M31 20l8-4 3 4M16 27H8l-3 5M32 27h8l3 5M18 35l-7 4-1 6M30 35l7 4 1 6"/></g><ellipse cx="24" cy="29" rx="9" ry="15" fill="#8a3c14"/><path d="M24 17v26" stroke="#4a1f0b" stroke-width="1.5"/><path d="M19 21q-3 8 0 15" fill="none" stroke="#c97a45" stroke-width="2" stroke-linecap="round"/><ellipse cx="24" cy="14" rx="7" ry="5.5" fill="#5c270d"/></svg>';
 // Com quatro jogadores só existem três jeitos de formar as duplas.
 const NUVEM='M15 31a11 11 0 0 1-1-21.9A16 16 0 0 1 44 7a12 12 0 0 1 5 24z',GOTAS='M20 36l-3 9M32 36l-3 9M44 36l-3 9';
-const CHUVA=`<svg viewBox="0 0 64 48" aria-hidden="true"><path d="${NUVEM}" fill="#b9c3cf"/><path d="${GOTAS}" stroke="#6db7ff" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+const CHUVA=`<svg viewBox="0 -3 64 51" aria-hidden="true"><path d="${NUVEM}" fill="#b9c3cf"/><path d="${GOTAS}" stroke="#6db7ff" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 const PARES=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
 const ORDEM=Object.keys(TIPOS);
 const PINTAS=[[],[4],[2,6],[2,4,6],[0,2,6,8]];
@@ -55,7 +55,7 @@ FOTOS.forEach((f,i)=>{if(f){const m=new Image();m.onload=()=>{retratos[i]=m;dese
 // Sem foto, quem chora é uma pedra de dominó.
 const CHORO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 120 120"><ellipse cx="60" cy="112" rx="54" ry="7.500" fill="#4aa8ff"/><g transform="rotate(-5 60 110)"><rect x="24" y="3" width="72" height="109" rx="13" fill="#fff" stroke="#8d8486" stroke-width="3"/><path d="M32 67h56" stroke="#1b1414" stroke-width="3" stroke-linecap="round"/><g fill="#1b1414"><circle cx="45" cy="31" r="8"/><circle cx="75" cy="31" r="8"/><circle cx="42" cy="79" r="6"/><circle cx="78" cy="79" r="6"/><circle cx="60" cy="89" r="6"/><circle cx="42" cy="100" r="6"/><circle cx="78" cy="100" r="6"/></g><g fill="#fff"><circle cx="47.500" cy="28" r="2.600"/><circle cx="77.500" cy="28" r="2.600"/></g><g fill="none" stroke="#1b1414" stroke-width="3.500" stroke-linecap="round"><path d="M34 20q8-1 14-8M86 20q-8-1-14-8M51 58q9-10 18 0"/></g><g fill="#4aa8ff"><path d="M40 38q-7 11 0 14 7-3 0-14zM80 38q-7 11 0 14 7-3 0-14zM36 54q-5 8 0 10 5-2 0-10zM85 54q-5 8 0 10 5-2 0-10z"/></g></g></svg>');
 const pedra=new Image();pedra.src=CHORO;
-const zoa=i=>`<div class="zoa"><figure><img src="${e(retratos[i]?FOTOS[i]:CHORO)}" alt="${retratos[i]?e(nome(i))+' com cara triste':'Pedra de dominó chorando'}">${e(nome(i))}</figure>${CHUVA}<span>${e(frase(i))}</span></div>`;
+const zoa=i=>`<div class="zoa"><figure>${CHUVA}<img src="${e(retratos[i]?FOTOS[i]:CHORO)}" alt="${retratos[i]?e(nome(i))+' com cara triste':'Pedra de dominó chorando'}">${e(nome(i))}</figure><span>${e(frase(i))}</span></div>`;
 const fonas=r=>{const m=r.at(-1).pts;return r[0].pts>m?r.filter(x=>x.pts===m).map(x=>x.i):[]};
 // Muda a cada partida e a cada dia, e é a mesma em todos os celulares.
 const frase=i=>{const d=lerDia(maxDia());return FRASES[(valem().length*5+Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+i*3)%FRASES.length]};
