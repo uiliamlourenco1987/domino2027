@@ -49,13 +49,13 @@ function ranking(){
 
 // Fona é como eles chamam o último lugar. Só existe com ponto marcado e com alguém na frente.
 const FRASES=['Carrão na mão até o fim. Estaciona logo isso.','Se levar careta valesse ponto, era líder.','Passa mais a vez do que joga.','O dominó tem 28 pedras e nenhuma quis ajudar.','Segura tanta pedra que já dá para levantar um muro.','A baratada passou por aqui e gostou do lugar.','Embaralhar também é função. Alguém tem que fazer.','Contou as pedras, fez cara de craque e errou a ponta.','Deixou os outros três na frente por pura educação.','Quem fica em último lava as pedras.','Não é azar, é método.','Calma, o ano é longo. O vexame também.','O placar ligou e perguntou se vem jogar hoje.','Lanterna acesa para os outros acharem o caminho.','Treinou muito. Pena que foi para perder.','Até o carrão de sena pediu para trocar de mão.'];
-// Foto triste de cada jogador, na ordem da lista. Só entra foto que o dono do placar mandou, já em preto e branco.
-const FOTOS=['','','',''],retratos=[];
+// Cada jogador chorando, recortado da arte que o Uiliam mandou, na ordem da lista.
+const FOTOS=['fona-0.webp','fona-1.webp','fona-2.webp','fona-3.webp'],retratos=[];
 FOTOS.forEach((f,i)=>{if(f){const m=new Image();m.onload=()=>{retratos[i]=m;desenha()};m.src=f}});
-// Sem foto, quem chora é uma pedra de dominó.
+// Se a foto não carregar, quem chora é uma pedra de dominó.
 const CHORO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 120 120"><ellipse cx="60" cy="112" rx="54" ry="7.500" fill="#4aa8ff"/><g transform="rotate(-5 60 110)"><rect x="24" y="3" width="72" height="109" rx="13" fill="#fff" stroke="#8d8486" stroke-width="3"/><path d="M32 67h56" stroke="#1b1414" stroke-width="3" stroke-linecap="round"/><g fill="#1b1414"><circle cx="45" cy="31" r="8"/><circle cx="75" cy="31" r="8"/><circle cx="42" cy="79" r="6"/><circle cx="78" cy="79" r="6"/><circle cx="60" cy="89" r="6"/><circle cx="42" cy="100" r="6"/><circle cx="78" cy="100" r="6"/></g><g fill="#fff"><circle cx="47.500" cy="28" r="2.600"/><circle cx="77.500" cy="28" r="2.600"/></g><g fill="none" stroke="#1b1414" stroke-width="3.500" stroke-linecap="round"><path d="M34 20q8-1 14-8M86 20q-8-1-14-8M51 58q9-10 18 0"/></g><g fill="#4aa8ff"><path d="M40 38q-7 11 0 14 7-3 0-14zM80 38q-7 11 0 14 7-3 0-14zM36 54q-5 8 0 10 5-2 0-10zM85 54q-5 8 0 10 5-2 0-10z"/></g></g></svg>');
 const pedra=new Image();pedra.src=CHORO;
-const zoa=i=>`<div class="zoa"><figure>${CHUVA}<img src="${e(retratos[i]?FOTOS[i]:CHORO)}" alt="${retratos[i]?e(nome(i))+' com cara triste':'Pedra de dominó chorando'}">${e(nome(i))}</figure><span>${e(frase(i))}</span></div>`;
+const zoa=i=>`<div class="zoa"><figure>${CHUVA}<img src="${e(retratos[i]?FOTOS[i]:CHORO)}" alt="${retratos[i]?e(nome(i))+' chorando':'Pedra de dominó chorando'}">${e(nome(i))}</figure><span>${e(frase(i))}</span></div>`;
 const fonas=r=>{const m=r.at(-1).pts;return r[0].pts>m?r.filter(x=>x.pts===m).map(x=>x.i):[]};
 // Muda a cada partida e a cada dia, e é a mesma em todos os celulares.
 const frase=i=>{const d=lerDia(maxDia());return FRASES[(valem().length*5+Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+i*3)%FRASES.length]};
@@ -364,7 +364,7 @@ $('mandar').onclick=async()=>{
   const b=$('mandar');b.disabled=true;
   try{
     await Promise.race([Promise.all(['400 100px "Bowlby One"','500 30px Rubik','700 46px Rubik'].map(f=>document.fonts.load(f,'Dominó 0123'))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
-    await pedra.decode?.().catch(()=>{});
+    await Promise.all([pedra,...retratos].map(m=>m?.decode?.().catch(()=>{})));
     const k=document.createElement('canvas');const v=resumo();k.width=IW;k.height=IH+(v.fotos.length?FT:0);pinta(k.getContext('2d'),v);
     foto=await new Promise((ok,no)=>k.toBlob(x=>x?ok(x):no(),'image/png'));
     $('img').src=k.toDataURL('image/png');
