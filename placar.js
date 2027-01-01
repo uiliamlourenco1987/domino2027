@@ -22,11 +22,11 @@ const lista=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a.at(-1);
 
 let baixar=null,foto=null,db=null,edita=false,jogadores=null,jogos=[],pronto=false;
 // Batidas dentro da bola. A primeira dupla a chegar a 4 fecha.
-const BATIDAS={simples:{n:'Batida simples',p:1},carrao:{n:'Carrão',p:2},empate:{n:'Empate',p:2},ecarrao:{n:'Empate de carrão',p:3},baratada:{n:'Careta de baratada',p:4}};
-const FECHA=4,VAZIO={id:null,dia:null,par:null,s:null,h:[],t:0};
+const BATIDAS={simples:{n:'Batida simples',p:1},carrao:{n:'Carrão',p:2},pontas:{n:'Nas duas pontas',p:2},empate:{n:'Empate',p:2},ecarrao:{n:'Empate de carrão',p:3},baratada:{n:'Careta de baratada',p:4}};
+const FECHA=4,VAZIO={id:null,dia:null,par:null,s:null,v:null,h:[],t:0};
 let cont=VAZIO,aba='placar',cTroca=false,lancando=false;
 let duplas=null,duplasOk=false,solo=false,trocando=false,parEsc=null;
-let sel=[],diaEsc=null,ed=null,rasc=null,nDias=7,problema='';
+let sel=[],ordem=[],diaEsc=null,ed=null,rasc=null,nDias=7,problema='';
 
 const nome=i=>jogadores?.[i]?.nome||'Jogador '+(i+1);
 const nomes=w=>lista(w.map(nome));
@@ -91,21 +91,38 @@ function parAtual(){
 }
 function parHoje(){
   const d=duplas;
-  return d&&PARES[d.par]&&(d.dia===hoje()||(d.dia===ontem()&&new Date().getHours()<6))?d.par:null;
+  return d&&PARES[d.par]&&deHoje(d.dia)?d.par:null;
+}
+// O dia do jogo vai até as 6h, para a virada da noite não cortar a mesa.
+const deHoje=d=>d===hoje()||(d===ontem()&&new Date().getHours()<6);
+// A ordem na mesa já diz as duplas: 1º e 3º sentam de frente, contra 2º e 4º.
+// preso: com bola em andamento as duplas não mudam, só a ordem.
+function botoesOrdem(x,preso){
+  const par=preso===null?null:PARES[preso].find(w=>w.includes(ordem[0]))||null;
+  return `<p>${!cont.h.length?'Comece por quem sai agora e siga sempre para a direita.':'Toque nos nomes na ordem em que sentam, sempre para a direita.'}</p><div class="quatro" style="margin-top:12px">${[0,1,2,3].map(i=>{const n=ordem.indexOf(i);return `<button id="${x}${i}" data-o="${i}" aria-pressed="${n>=0}"${ordem.length===1&&n<0&&par?.includes(i)?' disabled':''}>${n>=0?`<em>${n+1}</em>`:''}${e(nome(i))}</button>`}).join('')}</div>`;
+}
+// Tocar de novo num nome volta a escolha até ele. Com as duplas presas bastam dois toques; senão, três.
+function tocaOrdem(i,preso){
+  const n=ordem.indexOf(i);if(n>=0){ordem=ordem.slice(0,n);return null}
+  ordem=[...ordem,i];
+  if(preso!==null&&ordem.length===2)ordem.push(...[ordem[0],ordem[1]].map(k=>PARES[preso].find(w=>w.includes(k)).find(j=>j!==k)));
+  if(ordem.length===3)ordem.push([0,1,2,3].find(k=>!ordem.includes(k)));
+  if(ordem.length<4)return null;
+  const o=ordem;ordem=[];return o;
 }
 const botoesPares=(par,x)=>PARES.map((p,i)=>`<button id="${x}${i}" data-p="${i}" aria-pressed="${i===par}"><span>${e(nomes(p[0]))}</span><i aria-hidden="true"></i><span>${e(nomes(p[1]))}</span></button>`).join('');
 function marcar(){
-  const par=parAtual(),escolhe=!solo&&(trocando||par===null);
-  $('h-quem').textContent=solo?'Quem ganhou?':escolhe?(diaEsc?`Quais eram as duplas em ${curto(diaEsc)}?`:'Quais são as duplas de hoje?'):'Qual dupla ganhou?';
+  const par=parAtual(),escolhe=!solo&&(trocando||(diaEsc?par===null:!mesa(par)));
+  $('h-quem').textContent=solo?'Quem ganhou?':escolhe?(diaEsc?`Quais eram as duplas em ${curto(diaEsc)}?`:'Qual é a ordem na mesa?'):'Qual dupla ganhou?';
   $('pares').hidden=!escolhe;$('quem').hidden=escolhe;$('b-como').hidden=escolhe;
-  if(escolhe)$('pares').innerHTML=botoesPares(par,'p');
+  if(escolhe){$('pares').className=diaEsc?'pares':'';$('pares').innerHTML=diaEsc?botoesPares(par,'p'):botoesOrdem('o',null)}
   else{
     const ops=solo?[[0],[1],[2],[3]]:PARES[par];
     if(sel.length&&!ops.some(o=>o.join()===sel.join()))sel=[];
     $('quem').className='quatro'+(solo?'':' duo');
     $('quem').innerHTML=ops.map((o,i)=>`<button id="q${i}" data-w="${o}" aria-pressed="${o.join()===sel.join()}">${e(nomes(o))}</button>`).join('');
   }
-  $('trocar').hidden=solo||par===null;$('trocar').textContent=trocando?'Manter as duplas':'Trocar duplas';
+  $('trocar').hidden=solo||(diaEsc?par===null:!mesa(par));$('trocar').textContent=(trocando?'Manter ':'Trocar ')+(diaEsc?trocando?'as duplas':'duplas':trocando?'a ordem':'ordem');
   $('solo').textContent=solo?'Marcar por dupla':'Só um ganhou';
   const d=$('dia');d.max=maxDia();d.min=minDia();
   if(document.activeElement!==d)d.value=diaEsc||hoje();
@@ -119,7 +136,7 @@ function historico(){
     return `<h3 class="data" style="font-size:16px">${e(lerDia(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}<span>${l.length} ${l.length===1?'partida':'partidas'}</span></h3>`+l.map(j=>{
       const t=new Date(j.t),h=iso(t)===j.d?', '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
       return `<${tag} class="jogo" data-id="${e(j.id)}"${edita?` aria-label="Corrigir: ${e(nomes(j.w))}, ${TIPOS[j.k].n}"`:''}>${j.k==='baratada'?BARATA:pt(TIPOS[j.k].p)}<div><b>${e(nomes(j.w))}</b><span>${j.k==='baratada'?'<mark>'+TIPOS[j.k].n+'</mark>':TIPOS[j.k].n}${j.f?`, ${j.f[0]} a ${j.f[1]}`:''}${h}${j.s!==null?`<br>${e(nome(j.s))} começou`:''}</span></div><em>+${TIPOS[j.k].p}</em></${tag}>`}).join('')}).join('')
-    :`<p class="vazio">Nenhuma partida marcada ainda.${edita?' Escolha as duplas, toque em quem ganhou e no tipo de vitória.':''}</p>`;
+    :`<p class="vazio">Nenhuma partida marcada ainda.${edita?' Toque em quem ganhou e no tipo de vitória.':''}</p>`;
   $('mais').hidden=dias.length<=nDias;
 }
 
@@ -166,7 +183,7 @@ async function apaga(dia,id){
 }
 
 // corrigir partida
-const quemSai=(s,x)=>[0,1,2,3].map(i=>`<button type="button" class="op" id="${x}${i}" data-s="${i}" aria-pressed="${s===i}">${e(nome(i))}</button>`).join('');
+const quemSai=(s,x,ord=[0,1,2,3])=>ord.map(i=>`<button type="button" class="op" id="${x}${i}" data-s="${i}" aria-pressed="${s===i}">${e(nome(i))}</button>`).join('');
 function pintaEd(){
   const op=o=>`<button type="button" class="op" id="eq${o.join('')}" data-w="${o}" aria-pressed="${o.join()===ed.w.join()}">${e(nomes(o))}</button>`;
   $('ed-quem').innerHTML=PARES.flat().map(op).join('');$('ed-um').innerHTML=[[0],[1],[2],[3]].map(op).join('');
@@ -211,21 +228,28 @@ $('d-nomes').addEventListener('close',()=>{rasc=null});
 // marcar
 $('quem').onclick=v=>{const b=v.target.closest('[data-w]');if(!b)return;const w=b.dataset.w.split(',').map(Number);sel=w.join()===sel.join()?[]:w;$('dica').textContent='';marcar();$(b.id).focus({preventScroll:true})};
 $('pares').onclick=async v=>{
-  const b=v.target.closest('[data-p]');if(!b)return;
-  const par=+b.dataset.p;sel=[];trocando=false;$('dica').textContent='';
-  if(diaEsc){parEsc=par;marcar();return}
-  escolheHoje(par);
+  const b=v.target.closest('[data-p],[data-o]');if(!b)return;
+  sel=[];$('dica').textContent='';
+  if(diaEsc){trocando=false;parEsc=+b.dataset.p;marcar();return}
+  const o=tocaOrdem(+b.dataset.o,null);
+  if(o){trocando=false;escolheHoje(o)}else{marcar();$(b.id).focus({preventScroll:true})}
 };
-async function escolheHoje(par){
-  const antes=duplas;duplas={dia:hoje(),par};desenha();
-  try{await db.doc('config/duplas').set(duplas)}catch(x){duplas=antes;desenha();falhou(x)}
+async function escolheHoje(ord){
+  const antes=duplas,nova={dia:hoje(),par:parDe([ord[0],ord[2]]),ord};
+  duplas=nova;
+  // Grava as duplas antes da vez: cada gravação relê tudo o que está guardado.
+  const vai=db.doc('config/duplas').set(nova);
+  // Com a bola zerada, o primeiro nome tocado é quem sai.
+  if(!cont.h.length)guarda({...cont,v:null,s:ord[0]});
+  desenha();
+  try{await vai}catch(x){duplas=antes;desenha();falhou(x)}
 }
-$('trocar').onclick=()=>{trocando=!trocando;sel=[];marcar()};
-$('solo').onclick=()=>{solo=!solo;trocando=false;sel=[];$('dica').textContent='';marcar()};
+$('trocar').onclick=()=>{trocando=!trocando;sel=ordem=[];marcar()};
+$('solo').onclick=()=>{solo=!solo;trocando=false;sel=ordem=[];$('dica').textContent='';marcar()};
 $('como').innerHTML=ORDEM.map(k=>k==='baratada'?`<button class="ouro" id="k-${k}" data-k="${k}">${BARATA}<b>${TIPOS[k].n}<small>na primeira rodada</small></b><span class="val">${TIPOS[k].p}<small>pontos</small></span></button>`:`<button id="k-${k}" data-k="${k}">${pt(TIPOS[k].p)}<div><span>${TIPOS[k].n}</span><strong>${pontos(TIPOS[k].p)}</strong></div></button>`).join('');
 $('como').onclick=v=>{const b=v.target.closest('[data-k]');if(b)novo(b.dataset.k)};
-$('dia').onchange=v=>{const d=v.target.value;if(foraDoPrazo(d)){diaEsc=null;v.target.value=hoje();$('dica').textContent='Escolha um dia válido, até hoje.'}else{diaEsc=d===hoje()?null:d;$('dica').textContent=''}parEsc=null;trocando=false;sel=[];marcar();$('hoje').hidden=!diaEsc};
-$('hoje').onclick=()=>{diaEsc=null;parEsc=null;trocando=false;sel=[];$('dia').value=hoje();marcar()};
+$('dia').onchange=v=>{const d=v.target.value;if(foraDoPrazo(d)){diaEsc=null;v.target.value=hoje();$('dica').textContent='Escolha um dia válido, até hoje.'}else{diaEsc=d===hoje()?null:d;$('dica').textContent=''}parEsc=null;trocando=false;sel=ordem=[];marcar();$('hoje').hidden=!diaEsc};
+$('hoje').onclick=()=>{diaEsc=null;parEsc=null;trocando=false;sel=ordem=[];$('dia').value=hoje();marcar()};
 
 // ---- contador ----
 // A contagem fica no banco (config/contador) e numa cópia neste aparelho; vale a mais nova.
@@ -234,9 +258,23 @@ function leCont(c){
   if(!c||!Array.isArray(c.h))return null;
   const h=c.h.filter(x=>x&&(x.l===0||x.l===1)&&Object.hasOwn(BATIDAS,x.b)).map(x=>({l:x.l,b:x.b}));
   const ok=PARES[c.par]&&typeof c.id==='string'&&dataOk(String(c.dia));
-  return{id:ok?c.id:null,dia:ok?c.dia:null,par:ok?c.par:null,s:[0,1,2,3].includes(c.s)?c.s:null,h:ok?h:[],t:Number(c.t)||0};
+  const v=ok&&Array.isArray(c.v)&&Number.isInteger(c.v[0])&&c.v[0]>=0&&c.v[0]<=h.length&&[0,1,2,3].includes(c.v[1])?[c.v[0],c.v[1]]:null;
+  return{v,id:ok?c.id:null,dia:ok?c.dia:null,par:ok?c.par:null,s:[0,1,2,3].includes(c.s)?c.s:null,h:ok?h:[],t:Number(c.t)||0};
 }
 const placarBola=()=>cont.h.reduce((a,x)=>{a[x.l]+=BATIDAS[x.b].p;return a},[0,0]);
+// Ordem na mesa, sempre para a direita. Só vale a de hoje e se combinar com as duplas da bola.
+function mesa(par){
+  const o=duplas?.ord;
+  return par!==null&&deHoje(duplas?.dia)&&Array.isArray(o)&&o.length===4&&[0,1,2,3].every(i=>o.includes(i))&&parDe([o[0],o[2]])===par?o:null;
+}
+const anda=(ord,i,n)=>n===0?i:ord?ord[(((ord.indexOf(i)+n)%4)+4)%4]:null;
+// Quem saiu na primeira rodada da bola. Sobra de outro dia não vale: a mesa começa de novo.
+const saiu=()=>cont.h.length||deHoje(iso(new Date(cont.t)))?cont.s:null;
+// Quem sai agora: a cada batida anda um lugar para a direita. cont.v=[rodada, jogador] é a correção feita à mão.
+function vez(par){
+  const n=cont.h.length,s=saiu(),v=cont.v;
+  return v&&v[0]<=n?anda(mesa(par),v[1],n-v[0]):s===null?null:anda(mesa(par),s,n);
+}
 // Quem chegou a 4 e que tipo de vitória foi.
 function fechou(){
   const p=placarBola(),l=p.findIndex(x=>x>=FECHA);
@@ -258,47 +296,61 @@ function guarda(c){
   contador();sobe();
 }
 function contador(){
-  const par=cont.h.length?cont.par:parHoje(),escolhe=par===null||(cTroca&&!cont.h.length);
-  $('c-escolha').hidden=!escolhe;$('c-jogo').hidden=escolhe;$('c-mantem').hidden=!(escolhe&&par!==null);
-  if(escolhe){$('c-pares').innerHTML=botoesPares(par,'cp');return}
-  const p=placarBola(),fim=fechou(),zero=!cont.h.length;
+  const zero=!cont.h.length,par=zero?parHoje():cont.par,ord=mesa(par),escolhe=!ord||cTroca;
+  $('c-escolha').hidden=!escolhe;$('c-jogo').hidden=escolhe&&zero;$('c-mantem').hidden=!(cTroca&&ord);
+  if(escolhe){$('c-pares').innerHTML=botoesOrdem('co',zero?null:par);if(zero)return}
+  const p=placarBola(),fim=fechou();
   $('c-lados').innerHTML=PARES[par].map((w,l)=>`<section class="lado" aria-label="${e(nomes(w))}"><div class="visor${fim?.l===l?' ganhou':''}"><b>${e(nomes(w))}</b><span class="pts">${p[l]}</span></div>${fim?'':Object.keys(BATIDAS).filter(b=>b!=='baratada'||zero).map(b=>b==='baratada'?`<button class="bat ouro" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}: ${e(nomes(w))}, fecha a bola">${BARATA}<span>Baratada na primeira</span></button>`:`<button class="bat" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}, ${pontos(BATIDAS[b].p)}: ${e(nomes(w))}"><span>${BATIDAS[b].n}</span><b>+${BATIDAS[b].p}</b></button>`).join('')}</section>`).join('');
   $('c-fim').hidden=!fim;
   $('c-h').textContent=fim?'Bola fechada':'Quem fechar 4 pontos ganha a bola';
   if(fim)$('c-fim').innerHTML=`<b>${e(nomes(PARES[par][fim.l]))}: ${fim.f[0]} a ${fim.f[1]}</b><span>${fim.k==='baratada'?`<mark>${TIPOS[fim.k].n}</mark>`:TIPOS[fim.k].n}, ${pontos(TIPOS[fim.k].p)} no ranking para cada um.</span><button class="forte" id="c-lanca"${lancando?' disabled':''}>Lançar no placar</button>`;
   $('c-seq').textContent=zero?'':'Batidas: '+cont.h.map(x=>`${nomes(PARES[par][x.l])} +${BATIDAS[x.b].p}`).join(', ');
-  $('c-volta').hidden=$('c-zera').hidden=zero;$('c-troca').hidden=!zero;
+  $('c-volta').hidden=$('c-zera').hidden=zero;$('c-troca').hidden=escolhe;
   $('c-volta').disabled=$('c-zera').disabled=lancando;
-  $('c-quem').innerHTML=quemSai(cont.s,'cs');
+  const q=vez(par),prox=q===null||!ord?null:anda(ord,q,1);
+  $('c-sai').hidden=escolhe;
+  $('c-quem-t').textContent=q===null?(zero?'Quem começa a bola?':'Quem sai agora?'):fim?'Quem sai na próxima bola':'Quem sai agora';
+  $('c-quem').innerHTML=quemSai(q,'cs',ord||undefined);
+  $('c-vez').textContent=prox===null?'':`Depois sai ${nome(prox)}. Se a vez estiver errada, toque no nome certo.`;
 }
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 $('c-lados').onclick=v=>{
   const b=v.target.closest('[data-b]');if(!b||fechou()||lancando)return;
   const par=cont.h.length?cont.par:parHoje();if(par===null)return;
-  const c=cont.h.length?cont:{...cont,id:novoId(),dia:hoje(),par};
+  const c=cont.h.length?cont:{...cont,v:null,s:saiu(),id:novoId(),dia:hoje(),par};
   $('aviso').hidden=true;
   guarda({...c,h:[...cont.h,{l:+b.dataset.l,b:b.dataset.b}]});
   ($(b.id)||$('c-lanca'))?.focus({preventScroll:true});
 };
-$('c-quem').onclick=v=>{const b=v.target.closest('[data-s]');if(!b||lancando)return;const i=+b.dataset.s;guarda({...cont,s:cont.s===i?null:i});$(b.id).focus({preventScroll:true})};
-$('c-volta').onclick=()=>{if(!lancando&&cont.h.length)guarda({...cont,h:cont.h.slice(0,-1)})};
-$('c-zera').onclick=()=>{if(lancando)return;const antes=cont;guarda({...VAZIO});avisa('Contador zerado',()=>{if(!cont.h.length)guarda(antes);$('aviso').hidden=true})};
-$('c-troca').onclick=()=>{cTroca=true;contador()};
-$('c-mantem').onclick=()=>{cTroca=false;contador()};
-$('c-pares').onclick=v=>{const b=v.target.closest('[data-p]');if(!b)return;cTroca=false;escolheHoje(+b.dataset.p)};
+$('c-quem').onclick=v=>{const b=v.target.closest('[data-s]');if(!b||lancando)return;
+  const i=+b.dataset.s,n=cont.h.length;
+  if(!n)guarda({...cont,v:null,s:i});
+  else if(vez(cont.par)!==i)guarda({...cont,v:[n,i]});
+  $(b.id).focus({preventScroll:true})};
+$('c-volta').onclick=()=>{if(lancando||!cont.h.length)return;const h=cont.h.slice(0,-1);guarda({...cont,h,v:cont.v&&cont.v[0]<=h.length?cont.v:null})};
+$('c-zera').onclick=()=>{if(lancando)return;const antes=cont;guarda({...VAZIO,s:cont.s});avisa('Contador zerado',()=>{if(!cont.h.length)guarda(antes);$('aviso').hidden=true})};
+$('c-troca').onclick=()=>{if(lancando)return;cTroca=true;ordem=[];contador();$('c-escolha').scrollIntoView?.({block:'nearest'})};
+$('c-mantem').onclick=()=>{cTroca=false;ordem=[];contador()};
+$('c-pares').onclick=v=>{
+  const b=v.target.closest('[data-o]');if(!b||lancando)return;
+  const o=tocaOrdem(+b.dataset.o,cont.h.length?cont.par:null);
+  if(o){cTroca=false;escolheHoje(o)}else{contador();$(b.id).focus({preventScroll:true})}
+};
 $('c-fim').onclick=async v=>{
   if(!v.target.closest('#c-lanca')||lancando)return;
   const fim=fechou();if(!fim)return;
   // O id nasce na primeira batida: tentar de novo nunca lança a mesma bola duas vezes.
-  const{id,dia,par,s}=cont,w=PARES[par][fim.l];
+  const{id,dia,par,v:m}=cont,w=PARES[par][fim.l],segue=vez(par);
+  // Sem o começo marcado, volta pela mesa a partir de quem ele apontou.
+  const s=cont.s??(m?anda(mesa(par),m[1],-m[0]):null);
   lancando=true;contador();avisa('Salvando…');
   try{
     await grava(dia,id,{d:hoje(),k:fim.k,w,t:Date.now(),x:false,s,f:fim.f});
-    lancando=false;guarda({...VAZIO});
+    lancando=false;guarda({...VAZIO,s:segue});
     avisa(`${fim.k==='baratada'?'Baratada! ':''}+${TIPOS[fim.k].p} para ${nomes(w)}`,()=>apaga(dia,id));
   }catch(x){lancando=false;contador();falhou(x)}
 };
-function vaiAba(a){aba=a;cTroca=false;desenha()}
+function vaiAba(a){aba=a;cTroca=trocando=false;ordem=[];desenha()}
 $('abas').onclick=v=>{const b=v.target.closest('[data-a]');if(!b)return;vaiAba(b.dataset.a);$('abas').scrollIntoView?.({block:'start'})};
 $('abas').onkeydown=v=>{if(v.key!=='ArrowLeft'&&v.key!=='ArrowRight')return;vaiAba(aba==='placar'?'contador':'placar');$('a-'+aba).focus()};
 $('mais').onclick=()=>{nDias+=14;historico()};

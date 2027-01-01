@@ -67,6 +67,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 .quatro button{min-height:52px;padding:6px 10px;border-radius:12px;border:2px solid currentColor;background:none;font-weight:700;font-size:17px;overflow-wrap:anywhere}
 .quatro button[aria-pressed=true]{background:var(--sol);border-color:var(--sol);color:var(--nosol)}
 .quatro.duo button{min-height:84px;font-size:19px;line-height:1.25}
+.quatro button:disabled{opacity:.45}
+.quatro em{display:inline-grid;place-items:center;width:28px;height:28px;margin-inline-end:8px;border-radius:50%;background:var(--nosol);color:var(--sol);font-style:normal;font-size:16px}
 .pares{display:grid;gap:10px}
 .pares button{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;min-height:60px;padding:8px 12px;border:0;border-radius:12px;background:var(--pedra);color:var(--ink);box-shadow:0 5px 0 var(--sombra);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 .pares button i{width:2px;height:36px;background:var(--fio)}
@@ -168,16 +170,16 @@ legend{padding:0 0 6px;font-weight:700}
   <p class="fase" id="fase">Carregando o placar…</p>
   <div class="abas" id="abas" role="tablist" aria-label="Telas" hidden><button role="tab" id="a-placar" data-a="placar" aria-controls="t-placar">Placar</button><button role="tab" id="a-contador" data-a="contador" aria-controls="t-contador">Contador</button></div>
   <div class="marca" id="t-contador" role="tabpanel" aria-labelledby="a-contador" hidden>
-    <div class="marca" id="c-escolha"><h2>Quais são as duplas de hoje?</h2><div class="pares" id="c-pares"></div></div>
+    <div class="marca" id="c-escolha"><h2>Qual é a ordem na mesa?</h2><div id="c-pares"></div></div>
     <div class="marca" id="c-jogo">
-      <fieldset><legend>Quem começou com o carrão de sena?</legend><div class="um" id="c-quem"></div></fieldset>
+      <fieldset id="c-sai"><legend id="c-quem-t"></legend><div class="um" id="c-quem"></div><p class="seq" id="c-vez" role="status"></p></fieldset>
       <h2 id="c-h">Quem fechar 4 pontos ganha a bola</h2>
       <div class="lados" id="c-lados"></div>
       <div class="fim" id="c-fim" role="status" hidden></div>
       <p class="seq" id="c-seq"></p>
-      <div class="links"><button id="c-volta">Desfazer batida</button><button id="c-zera">Zerar contador</button><button id="c-troca">Trocar duplas</button></div>
+      <div class="links"><button id="c-volta">Desfazer batida</button><button id="c-zera">Zerar contador</button><button id="c-troca">Trocar ordem</button></div>
     </div>
-    <button class="links-so" id="c-mantem" hidden>Manter as duplas</button>
+    <button class="links-so" id="c-mantem" hidden>Manter a ordem</button>
   </div>
   <div class="grade" id="t-placar">
     <div><ol id="rank" aria-label="Ranking"></ol><button id="mandar" hidden>Mandar ranking no WhatsApp</button></div>
@@ -252,6 +254,6 @@ legend{padding:0 0 6px;font-weight:700}
 </div></dialog>
 
 <script src="dados.js?v=02db21ed"></script>
-<script src="placar.js?v=709ba3fd"></script>
+<script src="placar.js?v=4195130b"></script>
 </body>
 </html>
