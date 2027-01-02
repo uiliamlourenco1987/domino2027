@@ -15,7 +15,7 @@
 <style>
 :root{color-scheme:dark;
 --mesa:#05070c;--chao:#05070c;--risco:#10225a;--pedra:#1546d1;--sombra:#0a2a86;--fio:#6d97ff;
---ink:#fff;--sobre:#fff;--fraco:#dbe6ff;--sol:#ffc928;--nosol:#05070c}
+--ink:#fff;--sobre:#fff;--fraco:#fff;--sol:#ffc928;--nosol:#05070c}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--chao);color:var(--ink);font:500 17px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -50,7 +50,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 #rank b{display:block;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
 #rank span{color:var(--ink);font-size:17px;font-weight:500}
 #rank .pts{font-size:40px;padding:0 14px;align-self:stretch;display:grid;align-content:center;justify-items:end;min-width:92px}
-#rank .pts small{font:700 16px/1.2 Rubik,sans-serif;color:var(--fraco)}
+#rank .pts small{font:700 17px/1.2 Rubik,sans-serif;color:var(--ink)}
 #rank .lider .pts{background:var(--sol);color:var(--nosol)}
 #rank .lider .pts small{color:var(--nosol)}
 #rank .lider{border-color:var(--sol)}
@@ -80,6 +80,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 .pares button i{width:2px;height:36px;background:var(--fio)}
 .pares button[aria-pressed=true]{background:var(--sol);color:var(--nosol)}
 .links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.links button,.links-so{font-weight:700}
 .links button{min-height:44px;border:0;background:none;text-decoration:underline;padding:0 4px}
 .um{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .um .op{padding:4px 2px;justify-content:center;text-align:center;font-size:17px;overflow-wrap:anywhere}
@@ -101,7 +102,7 @@ input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:2p
 .dia button{min-height:44px;border:0;background:none;text-decoration:underline;padding:0 4px}
 
 /* contador */
-.abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--risco);border-radius:14px;padding:4px;margin-bottom:18px;max-width:560px;scroll-margin-top:8px}
+.abas{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--risco);border-radius:14px;padding:4px;margin-bottom:18px;max-width:560px;scroll-margin-top:8px}
 .abas button{min-height:50px;border:0;border-radius:10px;background:none;font-weight:700;font-size:20px}
 .abas button[aria-selected=true]{background:var(--pedra);color:var(--ink)}
 #t-contador{max-width:560px}
@@ -133,7 +134,7 @@ th{font-weight:700;font-size:16px;color:var(--ink);vertical-align:bottom}
 th:first-child,td:first-child{text-align:start;overflow-wrap:anywhere}
 td{font-weight:700}td:last-child{color:var(--sol)}
 .data{font-weight:700;margin:18px 0 2px;display:flex;justify-content:space-between;gap:10px}
-.data span{font-weight:700;color:var(--fraco);font-size:16px}
+.data span{font-weight:700;color:var(--ink);font-size:16px}
 .jogo{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;border:0;border-bottom:1px solid var(--pedra);background:none;padding:11px 0;min-height:58px}
 .jogo .pt{width:40px;padding:5px;border-radius:7px;border:2px solid var(--ink)}
 .jogo .barata{width:40px;height:40px;padding:3px;border-radius:7px;background:var(--sol)}
@@ -172,7 +173,7 @@ select{min-height:44px;width:100%;font:inherit;font-size:16px;padding:0 12px;bor
 .pe-pagina button{color:var(--ink);font-size:16px}
 #aviso{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px));margin:auto;max-width:480px;background:var(--mesa);color:#fff;font-weight:700;border:2px solid var(--sol);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;box-shadow:0 0 0 2px #fff3;z-index:5}
 #aviso button{min-height:44px;border:0;background:var(--sol);color:var(--nosol);border-radius:8px;padding:0 14px;font-weight:700;flex:none}
-</style>
+html{width:390px}dialog{max-width:366px;margin-left:12px}</style>
 </head>
 <body>
 <main>
@@ -185,7 +186,7 @@ select{min-height:44px;width:100%;font:inherit;font-size:16px;padding:0 12px;bor
     <div class="marca" id="c-escolha"><h2>Qual é a ordem na mesa?</h2><div id="c-pares"></div></div>
     <div class="marca" id="c-jogo">
       <fieldset id="c-sai"><legend id="c-quem-t"></legend><div class="um" id="c-quem"></div><p class="seq" id="c-vez" role="status"></p></fieldset>
-      <h2 id="c-h">Quem fechar 4 pontos ganha a bola</h2>
+      <h2 id="c-h">Fecha com 4 pontos</h2>
       <div class="lados" id="c-lados"></div>
       <div class="fim" id="c-fim" role="status" hidden></div>
       <p class="seq" id="c-seq"></p>
@@ -275,7 +276,7 @@ select{min-height:44px;width:100%;font:inherit;font-size:16px;padding:0 12px;bor
   <div class="acoes"><button class="leve" id="copiar">Copiar só o texto</button><button class="leve" id="im-sair">Fechar</button></div>
 </div></dialog>
 
-<script src="previa-dados.js?c1"></script>
-<script src="previa-placar.js?c1"></script>
+<script src="previa-dados.js?c2"></script>
+<script src="previa-placar.js?c2"></script>
 </body>
 </html>

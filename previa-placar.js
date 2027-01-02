@@ -302,7 +302,7 @@ function contador(){
   const p=placarBola(),fim=fechou();
   $('c-lados').innerHTML=PARES[par].map((w,l)=>`<section class="lado" aria-label="${e(nomes(w))}"><div class="visor${fim?.l===l?' ganhou':''}"><b>${e(nomes(w))}</b><span class="pts">${p[l]}</span></div>${fim?'':Object.keys(BATIDAS).filter(b=>b!=='baratada'||zero).map(b=>b==='baratada'?`<button class="bat ouro" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}: ${e(nomes(w))}, fecha a bola">${BARATA}<span>Baratada na primeira</span></button>`:`<button class="bat" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}, ${pontos(BATIDAS[b].p)}: ${e(nomes(w))}"><span>${BATIDAS[b].n}</span><b>+${BATIDAS[b].p}</b></button>`).join('')}</section>`).join('');
   $('c-fim').hidden=!fim;
-  $('c-h').textContent=fim?'Bola fechada':'Quem fechar 4 pontos ganha a bola';
+  $('c-h').textContent=fim?'Bola fechada':'Fecha com 4 pontos';
   if(fim)$('c-fim').innerHTML=`<b>${e(nomes(PARES[par][fim.l]))}: ${fim.f[0]} a ${fim.f[1]}</b><span>${fim.k==='baratada'?`<mark>${TIPOS[fim.k].n}</mark>`:TIPOS[fim.k].n}, ${pontos(TIPOS[fim.k].p)} no ranking para cada um.</span><button class="forte" id="c-lanca"${lancando?' disabled':''}>Lançar no placar</button>`;
   $('c-seq').textContent=zero?'':'Batidas: '+cont.h.map(x=>`${nomes(PARES[par][x.l])} +${BATIDAS[x.b].p}`).join(', ');
   $('c-volta').hidden=$('c-zera').hidden=zero;$('c-troca').hidden=escolhe;
