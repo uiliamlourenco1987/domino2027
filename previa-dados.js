@@ -1,0 +1,8 @@
+const N=[['Uiliam','Peão'],['Sidney','O Velho Lobo Solitário'],['Hoan','El Construtor'],['Hugo','Dr. Papa Chapeleta']],I=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+localStorage.removeItem('domino2027-contador');const Q=location.search,hj=I(new Date());
+const D={'config/jogadores':{lista:N.map(([nome,apelido])=>({nome,apelido}))},'config/duplas':/ordem/.test(Q)?null:{dia:hj,par:1,ord:[0,3,2,1]},'config/contador':/conta/.test(Q)?{h:[{b:'simples',l:0},{b:'carrao',l:1}],s:1,t:Date.now()-9e5,id:'teste1',dia:hj,par:1}:null},m={fromCache:false},O=new Set(),vai=()=>O.forEach(f=>f());
+const jogos={},L=[['bola',[0,2]],['corridos',[1,3]],['bola',[0,2]],['baratada',[0,2]],['bola',[1,2]],['corridos',[0,3]]];
+L.forEach(([k,w],i)=>{const t=new Date(Date.now()-i*9e5);jogos['t'+i]={d:I(t),k,w,f:k==='bola'?[4,2]:[4,0],t:+t,x:false,s:i%4}});
+const save=({filename,data})=>{document.getElementById('z-dica').textContent='Teste: '+filename+', '+data.type;return Promise.resolve()};
+window.claude={use:async n=>n==='db'?{doc:p=>({set:async v=>{D[p]=JSON.parse(JSON.stringify(v));vai()},update:async()=>{},onSnapshot:f=>{const g=()=>f({exists:!!D[p],data:()=>D[p],metadata:m});O.add(g);setTimeout(g)}}),collection:()=>({limit:()=>({onSnapshot:f=>setTimeout(()=>f({docs:[{id:'t',data:()=>({jogos})}],metadata:m}))})})}:n==='user'?{canEdit:async()=>!/olha/.test(Q)}:{save}};
+document.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('entrar');b.onclick=()=>{document.getElementById('en-erro').textContent='A senha não confere.';document.getElementById('d-entrar').showModal()}});
