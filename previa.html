@@ -44,18 +44,18 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 
 /* ranking: cada jogador é uma pedra deitada */
 #rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-#rank li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;background:var(--pedra);color:var(--ink);border-radius:12px;min-height:78px;border:2px solid var(--pedra);overflow:hidden}
-#rank .pt{width:62px;padding:10px}
-#rank .quem{padding:8px 10px 8px 14px;line-height:1.25}
+#rank li{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;background:var(--pedra);color:var(--ink);border-radius:12px;min-height:78px;border:2px solid var(--pedra);overflow:hidden}
+#rank .pt{width:54px;padding:7px}
+#rank .quem{padding:8px 4px 8px 10px;line-height:1.25}
 #rank b{display:block;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
-#rank span{color:var(--ink);font-size:17px;font-weight:500}
-#rank .pts{font-size:40px;padding:0 14px;align-self:stretch;display:grid;align-content:center;justify-items:end;min-width:92px}
+#rank span{color:var(--ink);font-size:16px;font-weight:500}
+#rank .pts{font-size:40px;padding:0 12px;align-self:stretch;display:grid;align-content:center;justify-items:end;min-width:88px}
 #rank .pts small{font:700 17px/1.2 Rubik,sans-serif;color:var(--ink)}
 #rank .lider .pts{background:var(--sol);color:var(--nosol)}
 #rank .lider .pts small{color:var(--nosol)}
 #rank .lider{border-color:var(--sol)}
 /* fona: quem está em último leva carimbo e zoação */
-#rank .selo{display:inline-block;margin-inline-start:10px;padding:3px 8px 2px;border:3px solid #0d2f9c;border-radius:7px;background:#fff;color:#0d2f9c;font:400 17px/1.1 "Bowlby One","Arial Black",sans-serif;letter-spacing:.04em;transform:rotate(-7deg)}
+#rank .selo{display:inline-block;vertical-align:2px;margin-inline-start:8px;padding:3px 7px 2px;border:3px solid #0d2f9c;border-radius:7px;background:#fff;color:#0d2f9c;font:400 17px/1.1 "Bowlby One","Arial Black",sans-serif;letter-spacing:.04em;transform:rotate(-7deg)}
 #rank .zoa{grid-column:1/-1;padding:10px 16px 12px;background:var(--mesa);color:var(--ink);font-weight:700;font-size:16px;line-height:1.35;text-wrap:balance;display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 16px;align-items:center;padding:14px 16px}
 #rank .zoa figure{margin:0;text-align:center;font-weight:700;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
 #rank .zoa img{display:block;width:128px;height:128px;object-fit:cover;border-radius:10px;margin-bottom:4px}
@@ -113,7 +113,7 @@ input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:2p
 .visor .pts{font-size:66px;border-top:2px solid var(--fio);margin-top:8px;padding-top:8px}
 .visor.ganhou{background:var(--sol);color:var(--nosol)}
 .bat{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:52px;padding:6px 12px;border:2px solid var(--fio);border-radius:12px;background:var(--risco);text-align:start;font-weight:700;font-size:18px;line-height:1.15}
-.bat b{font-size:24px;color:var(--sol)}
+.bat b{flex:none;font-size:24px;color:var(--sol)}
 .bat.ouro{background:var(--sol);border-color:var(--sol);color:var(--nosol);font-weight:700;padding-inline-start:6px;justify-content:flex-start}
 .bat.ouro .barata{width:38px;flex:none;background:#fff;border-radius:8px;padding:3px}
 .fim{background:var(--pedra);color:var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--sombra);padding:16px;display:grid;gap:12px;margin-bottom:6px}
@@ -131,7 +131,7 @@ input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:2p
 table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
 th,td{padding:12px 3px;text-align:end;border-bottom:1px solid var(--pedra);font-size:20px}
 th{font-weight:700;font-size:16px;color:var(--ink);vertical-align:bottom}
-th:first-child,td:first-child{text-align:start;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:start;white-space:nowrap}
 td{font-weight:700}td:last-child{color:var(--sol)}
 .data{font-weight:700;margin:18px 0 2px;display:flex;justify-content:space-between;gap:10px}
 .data span{font-weight:700;color:var(--ink);font-size:16px}
@@ -163,7 +163,9 @@ legend{padding:0 0 6px;font-weight:700}
 #img{display:block;margin:auto;max-width:100%;max-height:62vh;max-height:62dvh;border-radius:12px;-webkit-touch-callout:default}
 #d-img p{font-size:16px;color:var(--fraco)}
 #d-zoar .marca{gap:12px}
-#z-img{display:block;margin:auto;max-width:100%;height:46vh;height:46dvh;aspect-ratio:9/16;object-fit:contain;border-radius:12px;-webkit-touch-callout:default}
+#z-modo .op{justify-content:center;padding:6px 4px;font-size:16px}
+#d-zoar .acoes button{padding:0 10px}
+#z-img{display:block;margin:auto;max-width:100%;height:42vh;height:42dvh;aspect-ratio:9/16;object-fit:contain;border:2px solid var(--sol);border-radius:12px;-webkit-touch-callout:default}
 @media(max-height:760px){#z-img{height:36vh;height:36dvh}}
 #z-dica{font-size:16px;color:var(--fraco)}
 select{min-height:44px;width:100%;font:inherit;font-size:16px;padding:0 12px;border-radius:10px;border:2px solid var(--fio);background:var(--risco);color:var(--ink);font-weight:700}
@@ -173,7 +175,7 @@ select{min-height:44px;width:100%;font:inherit;font-size:16px;padding:0 12px;bor
 .pe-pagina button{color:var(--ink);font-size:16px}
 #aviso{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px));margin:auto;max-width:480px;background:var(--mesa);color:#fff;font-weight:700;border:2px solid var(--sol);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;box-shadow:0 0 0 2px #fff3;z-index:5}
 #aviso button{min-height:44px;border:0;background:var(--sol);color:var(--nosol);border-radius:8px;padding:0 14px;font-weight:700;flex:none}
-html{width:390px}dialog{max-width:366px;margin-left:12px}</style>
+</style>
 </head>
 <body>
 <main>
@@ -195,7 +197,7 @@ html{width:390px}dialog{max-width:366px;margin-left:12px}</style>
     <button class="links-so" id="c-mantem" hidden>Manter a ordem</button>
   </div>
   <div class="grade" id="t-placar">
-    <div><button id="zoar" hidden>Zoar geral no WhatsApp<small>Resultado do dia e do ano, em PDF ou imagem</small></button><ol id="rank" aria-label="Ranking"></ol><button id="mandar" hidden>Mandar só o ranking</button></div>
+    <div><button id="zoar" hidden>Zoar geral no WhatsApp<small>Dia e ano, em PDF ou imagem</small></button><ol id="rank" aria-label="Ranking"></ol><button id="mandar" hidden>Mandar só o ranking</button></div>
     <div class="marca" id="marca" hidden>
       <h2 id="h-quem">Qual dupla ganhou?</h2>
       <div class="pares" id="pares" hidden></div>
@@ -212,7 +214,7 @@ html{width:390px}dialog{max-width:366px;margin-left:12px}</style>
 </div></section>
 <section class="faixa chao" id="baixo" hidden><div class="dentro">
   <div><h2>Vitórias de cada um</h2>
-    <table><thead><tr><th>Jogador</th><th>Baratada</th><th>Corridos</th><th>Normal</th><th>Pontos</th></tr></thead><tbody id="tab"></tbody></table>
+    <table><thead><tr><th aria-label="Jogador"></th><th>Barata</th><th>Corridos</th><th>Normal</th><th>Pontos</th></tr></thead><tbody id="tab"></tbody></table>
     <div class="pe"><button class="leve" id="nomes" hidden>Editar nomes</button></div></div>
   <div><h2>Partidas</h2><div id="hist"></div><div class="pe"><button class="leve" id="mais" hidden>Ver mais dias</button></div></div>
 </div></section>
@@ -276,7 +278,7 @@ html{width:390px}dialog{max-width:366px;margin-left:12px}</style>
   <div class="acoes"><button class="leve" id="copiar">Copiar só o texto</button><button class="leve" id="im-sair">Fechar</button></div>
 </div></dialog>
 
-<script src="previa-dados.js?c2"></script>
-<script src="previa-placar.js?c2"></script>
+<script src="previa-dados.js?c3"></script>
+<script src="placar.js?v=b87430b0"></script>
 </body>
 </html>

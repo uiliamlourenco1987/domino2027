@@ -31,7 +31,7 @@ function sorteia(cat,modo){
 }
 
 const W=1080,H=1920,F='"Bowlby One","Arial Black",sans-serif',R='Rubik,Arial,sans-serif';
-const C={mesa:'#c41e2a',risco:'#a81721',som:'#8d111a',sol:'#ffd02e',ink:'#1b1414',fraco:'#665656',fio:'#ded3d1',br:'#fff'};
+const C={mesa:'#05070c',risco:'#10225a',som:'#0a2a86',sol:'#ffc928',ink:'#05070c',fio:'#6d97ff',placa:'#1546d1',carimbo:'#0d2f9c',br:'#fff'};
 const PINTAS=[[],[4],[2,6],[2,4,6],[0,2,6,8]];
 function lapis(c){
   const o={
@@ -53,10 +53,10 @@ function lapis(c){
       l.forEach((s,i)=>c.fillText(s,x,y+(topo?0:(h-l.length*a)/2)+a*i+z*.95));
     },
     cx(x,y,w,h,cor,r=26,som=0){if(som){c.fillStyle=C.som;c.beginPath();c.roundRect(x,y+som,w,h,r);c.fill()}c.fillStyle=cor;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()},
-    pip(n,x,y,t){c.fillStyle=C.ink;for(const i of PINTAS[n]){c.beginPath();c.arc(x+t*(.5+i%3)/3,y+t*(.5+Math.floor(i/3))/3,t*.115,0,7);c.fill()}},
+    pip(n,x,y,t,f){c.fillStyle=f;for(const i of PINTAS[n]){c.beginPath();c.arc(x+t*(.5+i%3)/3,y+t*(.5+Math.floor(i/3))/3,t*.115,0,7);c.fill()}},
     selo(t,x,y,tam,ang=-.13){c.save();c.translate(x,y);c.rotate(ang);c.font=`400 ${tam}px ${F}`;const w=c.measureText(t).width+tam*.8,h=tam*1.5;
-      c.beginPath();c.roundRect(-w/2,-h/2,w,h,tam*.25);c.fillStyle=C.br;c.fill();c.lineWidth=tam*.13;c.strokeStyle=C.mesa;c.stroke();
-      c.fillStyle=C.mesa;c.textAlign='center';c.fillText(t,0,tam*.36);c.restore()},
+      c.beginPath();c.roundRect(-w/2,-h/2,w,h,tam*.25);c.fillStyle=C.br;c.fill();c.lineWidth=tam*.13;c.strokeStyle=C.carimbo;c.stroke();
+      c.fillStyle=C.carimbo;c.textAlign='center';c.fillText(t,0,tam*.36);c.restore()},
     foto(m,x,y,l,r=24){const k=Math.min(m.width,m.height);c.save();c.beginPath();c.roundRect(x,y,l,l,r);c.clip();c.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,x,y,l,l);c.restore()}
   };
   return o;
@@ -68,23 +68,23 @@ const vez=(n,um,mais)=>n+' '+(n===1?um:mais);
 function capa(novo,v){
   const[k,c,p]=folha(novo),f=v.frases;
   p.txt(v.titulo,60,128,960,92,F,400,C.br);
-  p.txt(v.quando,60,182,960,34,R,500,C.br);
+  p.txt(v.quando,60,182,960,34,R,700,C.br);
   p.bloco(f.manchete,60,204,960,116,46,R,700,C.sol,'left',2);
   // ranking
   v.r.forEach((x,i)=>{const y=340+i*136,l=x.pos===1&&!v.geral;
-    p.cx(60,y,960,118,C.br,24,10);
+    p.cx(60,y,960,118,C.placa,24,10);
     if(l){c.save();c.beginPath();c.roundRect(60,y,960,118,24);c.clip();c.fillStyle=C.sol;c.fillRect(820,y,200,118);c.restore()}
-    p.pip(x.pos,76,y+14,90);c.fillStyle=C.fio;c.fillRect(180,y+16,4,86);
-    c.font=`700 44px ${R}`;const w=Math.min(c.measureText(x.nome).width,330);
-    p.txt(x.nome,210,y+54,330,44,R,700,C.ink);
-    if(x.apelido)p.txt(x.apelido,210+w+18,y+53,570-w,28,R,500,C.fraco);
-    p.txt(`${vez(x.ganhou,'vitória','vitórias')}, ${vez(x.dadas,'careta dada','caretas dadas')}, ${vez(x.levadas,'levada','levadas')}`,210,y+94,590,28,R,500,C.fraco);
-    p.txt(String(x.pts),920,y+74,170,68,F,400,C.ink,'center');p.txt(x.pts===1?'ponto':'pontos',920,y+104,170,24,R,500,l?C.ink:C.fraco,'center');
+    p.pip(x.pos,76,y+14,90,C.br);c.fillStyle=C.fio;c.fillRect(180,y+16,4,86);
+    c.font=`700 48px ${R}`;const w=Math.min(c.measureText(x.nome).width,330);
+    p.txt(x.nome,210,y+54,330,48,R,700,C.br);
+    if(x.apelido)p.txt(x.apelido,210+w+18,y+53,570-w,30,R,700,C.br);
+    p.txt(`${vez(x.ganhou,'vitória','vitórias')}, ${vez(x.dadas,'careta dada','caretas dadas')}, ${vez(x.levadas,'levada','levadas')}`,210,y+96,595,31,R,700,C.br);
+    p.txt(String(x.pts),920,y+72,170,72,F,400,l?C.ink:C.br,'center');p.txt(x.pts===1?'ponto':'pontos',920,y+105,170,30,R,700,l?C.ink:C.br,'center');
   });
   p.txt(v.lider,60,938,960,38,R,700,C.sol);
-  p.bloco(f.lider,60,952,960,100,40,R,500,C.br,'left',2,true);
+  p.bloco(f.lider,60,952,960,100,40,R,700,C.br,'left',2,true);
   // fona
-  const y=1080,h=490;c.fillStyle=C.ink;c.fillRect(0,y,W,h);
+  const y=1080,h=490;c.fillStyle=C.risco;c.fillRect(0,y,W,h);c.fillStyle=C.sol;c.fillRect(0,y,W,6);c.fillRect(0,y+h-6,W,6);
   const n=v.fonas.length;
   if(n===1){
     p.foto(v.fonas[0].m,60,y+45,400);
@@ -97,13 +97,13 @@ function capa(novo,v){
     const x=60+n*(L+g)+10;
     if(n===2){p.selo('FONAS',x+190,y+100,60,-.06);p.bloco(f.fona,x,y+160,1020-x,180,40,R,700,C.sol,'left',5)}
     else p.selo('FONAS',x+110,y+165,46,-.12);
-    if(n===2)p.bloco(v.tFonas,60,y+375,960,90,40,R,500,C.br,'left',2);
+    if(n===2)p.bloco(v.tFonas,60,y+375,960,90,40,R,700,C.br,'left',2);
     else p.bloco(f.fona,60,y+350,960,120,46,R,700,C.sol,'left',2);
   }else{p.txt('Sem fona',60,y+150,960,92,F,400,C.br);p.bloco(f.fona,60,y+180,960,240,60,R,700,C.sol,'left',4)}
   // caretas
   p.txt(v.levou,60,1642,960,42,R,700,C.sol);
-  p.bloco(f.levou,60,1656,960,110,40,R,500,C.br,'left',2,true);
-  p.txt(f.fecho,60,1858,960,30,R,500,C.br);
+  p.bloco(f.levou,60,1656,960,110,40,R,700,C.br,'left',2,true);
+  p.txt(f.fecho,60,1858,960,34,R,700,C.br);
   return k;
 }
 
@@ -111,17 +111,17 @@ function capa(novo,v){
 function conta(novo,v){
   const ks=[],f=v.frases;let[k,c,p]=folha(novo);ks.push(k);
   p.txt('A conta da vergonha',60,128,960,76,F,400,C.br);
-  p.txt(v.quando,60,180,960,34,R,500,C.br);
-  p.cx(60,220,960,440,C.br,24,10);
-  const col=[460,600,780,945];['Ganhou','Perdeu','Deu careta','Levou'].forEach((t,i)=>p.txt(t,col[i],272,i===2?190:140,28,R,500,C.fraco,'center'));
-  v.r.forEach((x,i)=>{const y=296+i*90;c.fillStyle=C.fio;c.fillRect(84,y,912,3);p.txt(x.nome,90,y+62,300,42,R,700,C.ink);
-    [x.ganhou,x.perdeu,x.dadas,x.levadas].forEach((n,j)=>p.txt(String(n),col[j],y+63,140,44,F,400,j===3&&n&&n===v.maxLevou?C.mesa:C.ink,'center'))});
+  p.txt(v.quando,60,180,960,34,R,700,C.br);
+  p.cx(60,220,960,440,C.placa,24,10);
+  const col=[460,600,780,945];['Ganhou','Perdeu','Deu careta','Levou'].forEach((t,i)=>p.txt(t,col[i],272,i===2?200:150,32,R,700,C.br,'center'));
+  v.r.forEach((x,i)=>{const y=296+i*90;c.fillStyle=C.fio;c.fillRect(84,y,912,3);p.txt(x.nome,90,y+62,300,46,R,700,C.br);
+    [x.ganhou,x.perdeu,x.dadas,x.levadas].forEach((n,j)=>p.txt(String(n),col[j],y+63,140,48,F,400,j===3&&n&&n===v.maxLevou?C.sol:C.br,'center'))});
   let y=740;
   if(v.duplas.length){
     p.txt('Duplas',60,y,960,52,F,400,C.br);y+=24;
-    v.duplas.forEach((d,i)=>{const x=60+i%2*490,z=y+Math.floor(i/2)*116;p.cx(x,z,470,98,C.br,18,8);p.txt(d.nome,x+24,z+44,422,34,R,700,C.ink);p.txt(`${vez(d.g,'vitória','vitórias')}, ${vez(d.p,'derrota','derrotas')}`,x+24,z+80,422,27,R,500,C.fraco)});y+=Math.ceil(v.duplas.length/2)*116+4;
-    if(f.boa){p.txt(v.boa,60,y+34,960,36,R,700,C.sol);p.bloco(f.boa,60,y+42,960,58,36,R,500,C.br,'left',1);y+=116}
-    if(f.ruim){p.txt(v.ruim,60,y+34,960,36,R,700,C.sol);p.bloco(f.ruim,60,y+42,960,58,36,R,500,C.br,'left',1);y+=116}
+    v.duplas.forEach((d,i)=>{const x=60+i%2*490,z=y+Math.floor(i/2)*116;p.cx(x,z,470,98,C.placa,18,8);p.txt(d.nome,x+24,z+44,422,38,R,700,C.br);p.txt(`${vez(d.g,'vitória','vitórias')}, ${vez(d.p,'derrota','derrotas')}`,x+24,z+80,422,31,R,700,C.br)});y+=Math.ceil(v.duplas.length/2)*116+4;
+    if(f.boa){p.txt(v.boa,60,y+34,960,36,R,700,C.sol);p.bloco(f.boa,60,y+42,960,58,36,R,700,C.br,'left',1);y+=116}
+    if(f.ruim){p.txt(v.ruim,60,y+34,960,36,R,700,C.sol);p.bloco(f.ruim,60,y+42,960,58,36,R,700,C.br,'left',1);y+=116}
     y+=60;
   }
   const titulo=t=>{p.txt(t,60,y,960,52,F,400,C.br);y+=26};
@@ -129,9 +129,9 @@ function conta(novo,v){
   for(const l of v.linhas){
     if(y+78>H-90){if(v.corta)break;[k,c,p]=folha(novo);ks.push(k);y=130;titulo(v.tLinhas+', continuação')}
     c.fillStyle=C.risco;c.beginPath();c.roundRect(60,y,960,70,14);c.fill();
-    p.txt(l.h,82,y+46,110,30,R,500,C.br);p.txt(l.quem,200,y+47,330,34,R,700,C.br);p.txt(l.como,545,y+46,370,28,R,500,l.ouro?C.sol:C.br);p.txt(l.pts,1000,y+49,90,38,F,400,l.ouro?C.sol:C.br,'right');y+=80;
+    p.txt(l.h,80,y+46,112,34,R,700,C.br);p.txt(l.quem,212,y+47,325,37,R,700,C.br);p.txt(l.como,548,y+46,372,33,R,700,l.ouro?C.sol:C.br);p.txt(l.pts,1000,y+49,90,38,F,400,C.sol,'right');y+=80;
   }
-  ks.forEach((x,i)=>lapis(x.getContext('2d')).txt(i===ks.length-1?f.fecho:`Folha ${i+2}`,60,1880,960,28,R,500,C.br));
+  ks.forEach((x,i)=>lapis(x.getContext('2d')).txt(i===ks.length-1?f.fecho:`Folha ${i+2}`,60,1880,960,32,R,700,C.br));
   return ks;
 }
 
