@@ -83,7 +83,7 @@ document.addEventListener('visibilitychange',olha);addEventListener('online',olh
 
 // ---- compartilhar imagem ----
 const downloads={async save({filename,data}){
-  const f=new File([data],filename,{type:'image/png'});
+  const f=new File([data],filename,{type:data.type||'image/png'});
   if(navigator.canShare?.({files:[f]})){
     try{await navigator.share({files:[f]});return{status:'saved'}}
     catch(x){throw erro(x?.name==='AbortError'?'declined':'unavailable')}

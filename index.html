@@ -59,6 +59,9 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 #rank .zoa svg{display:block;width:60px;margin:0 auto 4px}
 #rank .zoa span{color:inherit;font-size:17px}
 
+#zoar{width:100%;min-height:68px;margin-bottom:20px;padding:10px 14px;border:0;border-radius:12px;background:var(--sol);color:var(--nosol);box-shadow:0 5px 0 var(--sombra);font-weight:700;font-size:20px;line-height:1.25}
+#zoar small{display:block;font-size:14px;font-weight:500}
+#zoar:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sombra)}
 #mandar{width:100%;min-height:50px;margin-top:18px;border:0;border-radius:12px;background:var(--risco);color:var(--sobre);font-weight:700}
 
 /* marcar */
@@ -154,6 +157,11 @@ legend{padding:0 0 6px;font-weight:700}
 #d-img .marca{gap:10px}
 #img{display:block;margin:auto;max-width:100%;max-height:62vh;max-height:62dvh;border-radius:12px;-webkit-touch-callout:default}
 #d-img p{font-size:14px;color:var(--fraco)}
+#d-zoar .marca{gap:12px}
+#z-img{display:block;margin:auto;max-width:100%;height:46vh;height:46dvh;aspect-ratio:9/16;object-fit:contain;border-radius:12px;-webkit-touch-callout:default}
+@media(max-height:760px){#z-img{height:36vh;height:36dvh}}
+#z-dica{font-size:14px;color:var(--fraco)}
+select{min-height:44px;width:100%;font:inherit;font-size:16px;padding:0 12px;border-radius:10px;border:2px solid var(--fio);background:var(--pedra);color:var(--ink)}
 .pe-pagina{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-bottom:90px;color:var(--fraco);font-size:14px;max-width:1080px;margin:auto}
 #cr-form{display:grid;gap:14px}
 .some{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
@@ -182,7 +190,7 @@ legend{padding:0 0 6px;font-weight:700}
     <button class="links-so" id="c-mantem" hidden>Manter a ordem</button>
   </div>
   <div class="grade" id="t-placar">
-    <div><ol id="rank" aria-label="Ranking"></ol><button id="mandar" hidden>Mandar ranking no WhatsApp</button></div>
+    <div><button id="zoar" hidden>Zoar geral no WhatsApp<small>Resultado do dia e do ano, em PDF ou imagem</small></button><ol id="rank" aria-label="Ranking"></ol><button id="mandar" hidden>Mandar só o ranking</button></div>
     <div class="marca" id="marca" hidden>
       <h2 id="h-quem">Qual dupla ganhou?</h2>
       <div class="pares" id="pares" hidden></div>
@@ -246,6 +254,16 @@ legend{padding:0 0 6px;font-weight:700}
   <div class="acoes"><button type="button" class="forte" id="nm-salvar">Salvar</button><button type="button" class="leve" id="nm-sair">Cancelar</button></div>
 </form></dialog>
 
+<dialog id="d-zoar" aria-labelledby="z-h"><div class="marca">
+  <h2 id="z-h">Zoar no WhatsApp</h2>
+  <div class="dupla" id="z-modo"><button class="op" id="z-dia" data-m="dia">Resultado do dia</button><button class="op" id="z-ano" data-m="ano">Resultado do ano</button></div>
+  <label id="z-qual">Qual dia<select id="z-sel"></select></label>
+  <img id="z-img" alt="Resultado do dominó pronto para mandar">
+  <p id="z-dica" role="status"></p>
+  <div class="acoes"><button class="forte" id="z-pdf">Mandar PDF</button><button class="forte" id="z-foto">Mandar imagem</button></div>
+  <div class="acoes"><button class="leve" id="z-outra">Trocar as frases</button><button class="leve" id="z-sair">Fechar</button></div>
+</div></dialog>
+
 <dialog id="d-img" aria-label="Ranking em imagem"><div class="marca">
   <img id="img" alt="Ranking do dominó em imagem">
   <button class="forte" id="im-mandar" hidden>Compartilhar imagem</button>
@@ -253,7 +271,7 @@ legend{padding:0 0 6px;font-weight:700}
   <div class="acoes"><button class="leve" id="copiar">Copiar só o texto</button><button class="leve" id="im-sair">Fechar</button></div>
 </div></dialog>
 
-<script src="dados.js?v=02db21ed"></script>
-<script src="placar.js?v=4195130b"></script>
+<script src="dados.js?v=9cf4c15f"></script>
+<script src="placar.js?v=d7af36ee"></script>
 </body>
 </html>

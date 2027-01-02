@@ -66,7 +66,7 @@ function desenha(){
   const r=ranking(),fo=fonas(r);
   $('fase').textContent=problema||(!pronto?'Carregando o placar…':aquec()?'Aquecimento de 2026. Em 1º de janeiro o placar começa do zero.':acabou()?`Temporada encerrada. ${r[0].pts?`Venceu ${lista(r.filter(x=>x.pos===1).map(x=>nome(x.i)))}.`:''}${fo.length?` ${tFona(fo)} do ano.`:''}`:'Valendo de 1º de janeiro a 31 de dezembro.');
   $('rank').innerHTML=pronto?r.map(x=>`<li${x.pos===1?' class="lider"':''}>${pt(x.pos)}<div class="quem"><b>${e(nome(x.i))}${fo.includes(x.i)?'<em class="selo">FONA</em>':''}</b><span>${e(jogadores?.[x.i]?.apelido||'')}</span></div><div class="pts">${x.pts}<small>${x.hj?'+'+x.hj+' hoje':x.pts===1?'ponto':'pontos'}</small></div>${fo.includes(x.i)?zoa(x.i):''}</li>`).join(''):'';
-  $('baixo').hidden=$('mandar').hidden=!pronto;
+  $('baixo').hidden=$('mandar').hidden=$('zoar').hidden=!pronto;
   const pode=pronto&&edita&&duplasOk&&!acabou(),conta=pode&&aba==='contador';
   $('marca').hidden=!pode;$('abas').hidden=!pode;
   $('t-contador').hidden=!conta;$('t-placar').hidden=conta;
@@ -437,6 +437,78 @@ $('copiar').onclick=()=>{
     ...(hj.length?['Hoje: '+hj.map(x=>`${nome(x.i)} +${x.hj}`).join(', ')]:[]),...(fo.length?[`${tFona(fo)}: ${zoada(fo)}`]:[])].join('\n');
   navigator.clipboard.writeText(t).then(()=>{$('im-dica').textContent='Texto copiado. É só colar no WhatsApp.'},()=>{$('im-dica').textContent='Não deu para copiar neste aparelho.'});
 };
+
+// ---- resultado zoado ----
+// A noite do jogo: o que foi marcado antes das 6h é da véspera, como nas duplas.
+const noite=j=>{const t=new Date(j.t);if(iso(t)!==j.d||t.getHours()>=6)return j.d;t.setDate(t.getDate()-1);return iso(t)};
+const CARETA=k=>k!=='bola';
+// Uma vitória solta não passa na frente de quem ganhou cinco e perdeu uma.
+const taxa=d=>(d.g+1)/(d.g+d.p+2);
+function contas(js){
+  const r=[0,1,2,3].map(i=>({i,nome:nome(i),apelido:jogadores?.[i]?.apelido||'',pts:0,ganhou:0,perdeu:0,dadas:0,levadas:0})),m=new Map();
+  for(const j of js){
+    const c=CARETA(j.k),par=j.w.length===2?[0,1,2,3].filter(i=>!j.w.includes(i)):[];
+    for(const i of j.w){r[i].pts+=TIPOS[j.k].p;r[i].ganhou++;if(c)r[i].dadas++}
+    // Quando só um ganhou não dá para saber quem perdeu a bola.
+    for(const i of par){r[i].perdeu++;if(c)r[i].levadas++}
+    if(par.length)for(const[w,g]of[[j.w,1],[par,0]]){const k=[...w].sort().join(),d=m.get(k)||{nome:nomes([...w].sort()),g:0,p:0};g?d.g++:d.p++;m.set(k,d)}
+  }
+  r.sort((a,b)=>b.pts-a.pts||b.ganhou-a.ganhou||a.i-b.i);
+  for(const x of r)x.pos=1+r.filter(y=>y.pts>x.pts).length;
+  return{r,duplas:[...m.values()].sort((a,b)=>taxa(b)-taxa(a)||b.g-a.g)};
+}
+const diasDeJogo=()=>[...new Set(jogos.map(noite))].sort().reverse();
+const jogosDe=(modo,dia)=>modo==='ano'?valem():jogos.filter(j=>noite(j)===dia);
+function resultado(modo,dia){
+  const S=c=>Zoeira.sorteia(c,modo),js=jogosDe(modo,dia),{r,duplas}=contas(js),fo=fonas(r),top=r.filter(x=>x.pos===1),geral=!fo.length;
+  const max=Math.max(...r.map(x=>x.levadas)),lev=r.filter(x=>x.levadas===max),car=js.some(j=>CARETA(j.k)),longo=d=>lerDia(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  const boa=duplas[0],ruim=duplas.at(-1),tem=boa&&taxa(boa)>taxa(ruim);
+  const linhas=modo==='dia'?[...js].sort((a,b)=>a.t-b.t).map(j=>{const t=new Date(j.t);return{h:iso(t)===j.d?t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'',quem:nomes(j.w),como:TIPOS[j.k].n.replace('Careta de pontos','Pontos')+(j.f?`, ${j.f[0]} a ${j.f[1]}`:''),pts:'+'+TIPOS[j.k].p,ouro:j.k==='baratada'}})
+    :[...new Set(js.map(noite))].sort().reverse().slice(0,20).map(d=>{const q=contas(js.filter(j=>noite(j)===d)).r,f=fonas(q);return{h:curto(d),quem:lista(q.filter(x=>x.pos===1).map(x=>x.nome)),como:f.length?'Fona: '+nomes(f):'Sem fona',pts:String(q[0].pts)}});
+  return{titulo:modo==='ano'?(aquec()?'Aquecimento':'Resultado do ano'):'Resultado do dia',quando:(modo==='ano'?(aquec()?'Dominó 2026, até ':'Dominó 2027, até ')+lerDia(maxDia()).toLocaleDateString('pt-BR',{day:'numeric',month:'long'}):longo(dia).replace(/^./,c=>c.toUpperCase()))+`, ${js.length} ${js.length===1?'partida':'partidas'}`,
+    r,duplas,linhas,corta:modo==='ano',tLinhas:modo==='ano'?'Últimos dias de jogo':'Bola por bola',geral,maxLevou:max,
+    fonas:fo.map(i=>({nome:nome(i),m:retratos[i]||pedra})),tFonas:tFona(fo)+(modo==='ano'?' do ano.':' do dia.'),
+    lider:geral?'Ninguém na frente':lista(top.map(x=>x.nome))+(top.length>1?' na frente':modo==='ano'?acabou()?' ganhou o ano':' lidera o ano':' mandou na mesa'),
+    levou:max?`${lista(lev.map(x=>x.nome))}: ${max} ${max===1?'careta levada':'caretas levadas'}${lev.length>1?' cada':''}`:car?'Careta teve':'Careta que é bom, nada',
+    boa:tem?'Melhor dupla: '+boa.nome:'',ruim:tem?'Pior dupla: '+ruim.nome:'',
+    frases:{manchete:S('manchete'),lider:S(geral?'geral':top.length>1?'empate':'lider'),fona:S(geral?'geral':fo.length>1?'fonas':'fona'),levou:S(max>2?'surra':car?'levou':'limpo'),boa:tem?S('boa'):'',ruim:tem?S('ruim'):'',fecho:S('fecho')}};
+}
+let zModo='dia',zDia=null,zPronto=null,zN=0;
+const traz=()=>window.Zoeira?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='zoeira.js?v=9903bcfd';x.onload=ok;x.onerror=()=>{x.remove();no()};document.head.append(x)});
+const novaFolha=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
+const blob=(k,t,q)=>new Promise((ok,no)=>k.toBlob(x=>x?ok(x):no(),t,q));
+// Os arquivos ficam prontos antes do toque em mandar: o iPhone só abre a lista logo depois do toque.
+async function zoeira(){
+  const n=++zN;zPronto=null;$('z-pdf').disabled=$('z-foto').disabled=$('z-outra').disabled=true;$('z-dica').textContent='Preparando a zoeira…';
+  for(const b of $('z-modo').children)b.setAttribute('aria-pressed',b.dataset.m===zModo);
+  const ds=diasDeJogo();if(!ds.includes(zDia))zDia=ds[0]||null;
+  $('z-qual').hidden=zModo==='ano'||!ds.length;
+  $('z-sel').innerHTML=ds.slice(0,60).map(d=>`<option value="${d}"${d===zDia?' selected':''}>${e(lerDia(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</option>`).join('');
+  if(!jogosDe(zModo,zDia).length){$('z-img').hidden=true;$('z-dica').textContent='Ainda não tem partida marcada para zoar.';return}
+  try{
+    await traz();
+    await Promise.race([Promise.all(['400 100px "Bowlby One"','500 30px Rubik','700 46px Rubik'].map(f=>document.fonts.load(f,'Dominó 0123'))),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
+    await Promise.all([pedra,...retratos].map(m=>m?.decode?.().catch(()=>{})));
+    if(n!==zN)return;
+    const v=resultado(zModo,zDia),capa=Zoeira.capa(novaFolha,v),folhas=[capa,...Zoeira.conta(novaFolha,v)];
+    const partes=await Zoeira.pdf(folhas,async k=>new Uint8Array(await(await blob(k,'image/jpeg',.9)).arrayBuffer()));
+    const png=await blob(capa,'image/png');
+    if(n!==zN)return;
+    const arq='domino-resultado-do-'+(zModo==='ano'?'ano-2027':'dia-'+zDia);
+    zPronto={pdf:{filename:arq+'.pdf',data:new Blob(partes,{type:'application/pdf'})},foto:{filename:arq+'.png',data:png}};
+    $('z-img').src=capa.toDataURL('image/jpeg',.85);$('z-img').hidden=false;
+    $('z-dica').textContent=`O PDF tem ${folhas.length} folhas, com a conta completa. A imagem é só esta primeira.`;
+    $('z-pdf').disabled=$('z-foto').disabled=!baixar;
+  }catch{if(n===zN)$('z-dica').textContent='Não consegui montar a zoeira. Confira a internet e toque em Trocar as frases.'}
+  if(n===zN)$('z-outra').disabled=false;
+}
+const manda=q=>()=>{if(zPronto)baixar.save(zPronto[q]).catch(x=>{if(x?.code!=='declined')$('z-dica').textContent='A lista de compartilhar não abriu. Segure o dedo na imagem ou tire um print.'})};
+$('z-pdf').onclick=manda('pdf');$('z-foto').onclick=manda('foto');
+$('zoar').onclick=()=>{zDia=null;zModo='dia';$('z-img').hidden=true;$('d-zoar').showModal();zoeira()};
+$('z-modo').onclick=v=>{const b=v.target.closest('[data-m]');if(b&&b.dataset.m!==zModo){zModo=b.dataset.m;zoeira()}};
+$('z-sel').onchange=v=>{zDia=v.target.value;zoeira()};
+$('z-outra').onclick=zoeira;$('z-sair').onclick=()=>$('d-zoar').close();
+$('d-zoar').addEventListener('close',()=>{zN++;zPronto=null});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)desenha()});
 
 function leJogos(docs){
