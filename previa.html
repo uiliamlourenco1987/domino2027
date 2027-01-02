@@ -132,8 +132,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:t
 th,td{padding:12px 3px;text-align:end;border-bottom:1px solid var(--pedra);font-size:20px}
 th{font-weight:700;font-size:16px;color:var(--ink);vertical-align:bottom}
 th[rowspan]:first-child,td:first-child{text-align:start;white-space:nowrap}
-th.gr{color:var(--sol);font-size:18px;text-align:center;padding-bottom:4px;border-bottom:0}th.gr+.gr{text-align:end}
-.gr{white-space:nowrap}
+th.gr{color:var(--sol);font-size:18px;text-align:center;padding-bottom:0;border-bottom:0}.gr span{display:block;border-bottom:2px solid var(--sol);margin-inline:6px 0;padding-bottom:3px}.gr+.gr span{margin-inline-start:10px}thead tr+tr th{padding-top:6px}
 td{font-weight:700}td:last-child{color:var(--sol)}
 .data{font-weight:700;margin:18px 0 2px;display:flex;justify-content:space-between;gap:10px}
 .data span{font-weight:700;color:var(--ink);font-size:16px}
@@ -216,7 +215,7 @@ html{width:390px}</style>
 </div></section>
 <section class="faixa chao" id="baixo" hidden><div class="dentro">
   <div><h2>Vitórias de cada um</h2>
-    <table><thead><tr><th rowspan="2" aria-label="Jogador"></th><th colspan="2" scope="colgroup" class="gr">Careta</th><th scope="colgroup" class="gr">Bola</th><th rowspan="2">Pontos</th></tr><tr><th aria-label="Careta de baratada">Barata</th><th aria-label="Careta de pontos corridos">Corridos</th><th aria-label="Bola de pontos corridos">Corridos</th></tr></thead><tbody id="tab"></tbody></table>
+    <table><thead><tr><th rowspan="2" aria-label="Jogador"></th><th colspan="2" scope="colgroup" class="gr"><span>Careta</span></th><th scope="colgroup" class="gr"><span>Bola</span></th><th rowspan="2">Pontos</th></tr><tr><th aria-label="Careta de baratada">Barata</th><th aria-label="Careta de pontos corridos">Corridos</th><th aria-label="Bola de pontos corridos">Corridos</th></tr></thead><tbody id="tab"></tbody></table>
     <div class="pe"><button class="leve" id="nomes" hidden>Editar nomes</button></div></div>
   <div><h2>Partidas</h2><div id="hist"></div><div class="pe"><button class="leve" id="mais" hidden>Ver mais dias</button></div></div>
 </div></section>
@@ -281,6 +280,6 @@ html{width:390px}</style>
 </div></dialog>
 
 <script src="previa-dados.js?n1"></script>
-<script src="previa-placar.js?n1"></script>
+<script src="previa-placar.js?n2"></script>
 </body>
 </html>

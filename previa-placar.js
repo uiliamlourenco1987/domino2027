@@ -134,8 +134,8 @@ function historico(){
   $('hist').innerHTML=dias.length?dias.slice(0,nDias).map(d=>{
     const l=g.get(d).sort((a,b)=>b.t-a.t);
     return `<h3 class="data" style="font-size:19px">${e(lerDia(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}<span>${l.length} ${l.length===1?'partida':'partidas'}</span></h3>`+l.map(j=>{
-      const t=new Date(j.t),h=iso(t)===j.d?', '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-      return `<${tag} class="jogo" data-id="${e(j.id)}"${edita?` aria-label="Corrigir: ${e(nomes(j.w))}, ${TIPOS[j.k].n}"`:''}>${j.k==='baratada'?BARATA:pt(TIPOS[j.k].p)}<div><b>${e(nomes(j.w))}</b><span>${j.k==='baratada'?'<mark>'+TIPOS[j.k].n+'</mark>':TIPOS[j.k].n}${j.f?`, ${j.f[0]} a ${j.f[1]}`:''}${h}${j.s!==null?`<br>${e(nome(j.s))} começou`:''}</span></div><em>+${TIPOS[j.k].p}</em></${tag}>`}).join('')}).join('')
+      const t=new Date(j.t),h=iso(t)===j.d?t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+      return `<${tag} class="jogo" data-id="${e(j.id)}"${edita?` aria-label="Corrigir: ${e(nomes(j.w))}, ${TIPOS[j.k].n}"`:''}>${j.k==='baratada'?BARATA:pt(TIPOS[j.k].p)}<div><b>${e(nomes(j.w))}</b><span>${j.k==='baratada'?'<mark>'+TIPOS[j.k].n+'</mark>':TIPOS[j.k].n}${j.f?`, ${j.f[0]} a ${j.f[1]}`:''}${[h,j.s!==null?e(nome(j.s))+' começou':''].filter(Boolean).map((x,i)=>(i?', ':'<br>')+x).join('')}</span></div><em>+${TIPOS[j.k].p}</em></${tag}>`}).join('')}).join('')
     :`<p class="vazio">Nenhuma partida marcada ainda.${edita?' Toque em quem ganhou e no tipo de vitória.':''}</p>`;
   $('mais').hidden=dias.length<=nDias;
 }
