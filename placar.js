@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i);
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const INI='2027-01-01',FIM='2027-12-31';
 // k = tipo de vitória. Os pontos saem daqui, nunca do que está salvo.
-const TIPOS={baratada:{n:'Careta de baratada',p:4},corridos:{n:'Careta de pontos corridos',p:3},bola:{n:'Bola normal',p:1}};
+const TIPOS={baratada:{n:'Careta de baratada',p:4},corridos:{n:'Careta de pontos corridos',p:3},bola:{n:'Bola de pontos corridos',p:1}};
 const BARATA='<svg class="barata" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#4a1f0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9Q18 3 11 3M26 9Q30 3 37 3M17 20 9 16 6 20M31 20l8-4 3 4M16 27H8l-3 5M32 27h8l3 5M18 35l-7 4-1 6M30 35l7 4 1 6"/></g><ellipse cx="24" cy="29" rx="9" ry="15" fill="#8a3c14"/><path d="M24 17v26" stroke="#4a1f0b" stroke-width="1.5"/><path d="M19 21q-3 8 0 15" fill="none" stroke="#c97a45" stroke-width="2" stroke-linecap="round"/><ellipse cx="24" cy="14" rx="7" ry="5.5" fill="#5c270d"/></svg>';
 // Com quatro jogadores só existem três jeitos de formar as duplas.
 const NUVEM='M15 31a11 11 0 0 1-1-21.9A16 16 0 0 1 44 7a12 12 0 0 1 5 24z',GOTAS='M20 36l-3 9M32 36l-3 9M44 36l-3 9';
@@ -134,8 +134,8 @@ function historico(){
   $('hist').innerHTML=dias.length?dias.slice(0,nDias).map(d=>{
     const l=g.get(d).sort((a,b)=>b.t-a.t);
     return `<h3 class="data" style="font-size:19px">${e(lerDia(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}<span>${l.length} ${l.length===1?'partida':'partidas'}</span></h3>`+l.map(j=>{
-      const t=new Date(j.t),h=iso(t)===j.d?', '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-      return `<${tag} class="jogo" data-id="${e(j.id)}"${edita?` aria-label="Corrigir: ${e(nomes(j.w))}, ${TIPOS[j.k].n}"`:''}>${j.k==='baratada'?BARATA:pt(TIPOS[j.k].p)}<div><b>${e(nomes(j.w))}</b><span>${j.k==='baratada'?'<mark>'+TIPOS[j.k].n+'</mark>':TIPOS[j.k].n}${j.f?`, ${j.f[0]} a ${j.f[1]}`:''}${h}${j.s!==null?`<br>${e(nome(j.s))} começou`:''}</span></div><em>+${TIPOS[j.k].p}</em></${tag}>`}).join('')}).join('')
+      const t=new Date(j.t),h=iso(t)===j.d?t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+      return `<${tag} class="jogo" data-id="${e(j.id)}"${edita?` aria-label="Corrigir: ${e(nomes(j.w))}, ${TIPOS[j.k].n}"`:''}>${j.k==='baratada'?BARATA:pt(TIPOS[j.k].p)}<div><b>${e(nomes(j.w))}</b><span>${j.k==='baratada'?'<mark>'+TIPOS[j.k].n+'</mark>':TIPOS[j.k].n}${j.f?`, ${j.f[0]} a ${j.f[1]}`:''}${[h,j.s!==null?e(nome(j.s))+' começou':''].filter(Boolean).map((x,i)=>(i?', ':'<br>')+x).join('')}</span></div><em>+${TIPOS[j.k].p}</em></${tag}>`}).join('')}).join('')
     :`<p class="vazio">Nenhuma partida marcada ainda.${edita?' Toque em quem ganhou e no tipo de vitória.':''}</p>`;
   $('mais').hidden=dias.length<=nDias;
 }
@@ -174,7 +174,7 @@ async function novo(k){
   sel=[];solo=false;marcar();avisa('Salvando…');
   try{
     await grava(dia,id,{d,k,w,t:Date.now(),x:false});
-    avisa(`${k==='baratada'?'Baratada! ':''}+${TIPOS[k].p} para ${nomes(w)}${d!==dia?' em '+curto(d):''}`,()=>apaga(dia,id));
+    avisa(`${TIPOS[k].n}! +${TIPOS[k].p} para ${nomes(w)}${d!==dia?' em '+curto(d):''}`,()=>apaga(dia,id));
   }catch(x){sel=w;solo=eraSolo;marcar();falhou(x)}
 }
 async function apaga(dia,id){
@@ -300,7 +300,7 @@ function contador(){
   $('c-escolha').hidden=!escolhe;$('c-jogo').hidden=escolhe&&zero;$('c-mantem').hidden=!(cTroca&&ord);
   if(escolhe){$('c-pares').innerHTML=botoesOrdem('co',zero?null:par);if(zero)return}
   const p=placarBola(),fim=fechou();
-  $('c-lados').innerHTML=PARES[par].map((w,l)=>`<section class="lado" aria-label="${e(nomes(w))}"><div class="visor${fim?.l===l?' ganhou':''}"><b>${e(nomes(w))}</b><span class="pts">${p[l]}</span></div>${fim?'':Object.keys(BATIDAS).filter(b=>b!=='baratada'||zero).map(b=>b==='baratada'?`<button class="bat ouro" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}: ${e(nomes(w))}, fecha a bola">${BARATA}<span>Baratada na primeira</span></button>`:`<button class="bat" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}, ${pontos(BATIDAS[b].p)}: ${e(nomes(w))}"><span>${BATIDAS[b].n}</span><b>+${BATIDAS[b].p}</b></button>`).join('')}</section>`).join('');
+  $('c-lados').innerHTML=PARES[par].map((w,l)=>`<section class="lado" aria-label="${e(nomes(w))}"><div class="visor${fim?.l===l?' ganhou':''}"><b>${e(nomes(w))}</b><span class="pts">${p[l]}</span></div>${fim?'':Object.keys(BATIDAS).filter(b=>b!=='baratada'||zero).map(b=>b==='baratada'?`<button class="bat ouro" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}: ${e(nomes(w))}, fecha a bola">${BARATA}<span>${TIPOS[b].n}</span></button>`:`<button class="bat" id="b${l}-${b}" data-l="${l}" data-b="${b}" aria-label="${BATIDAS[b].n}, ${pontos(BATIDAS[b].p)}: ${e(nomes(w))}"><span>${BATIDAS[b].n}</span><b>+${BATIDAS[b].p}</b></button>`).join('')}</section>`).join('');
   $('c-fim').hidden=!fim;
   $('c-h').textContent=fim?'Bola fechada':'Fecha com 4 pontos';
   if(fim)$('c-fim').innerHTML=`<b>${e(nomes(PARES[par][fim.l]))}: ${fim.f[0]} a ${fim.f[1]}</b><span>${fim.k==='baratada'?`<mark>${TIPOS[fim.k].n}</mark>`:TIPOS[fim.k].n}, ${pontos(TIPOS[fim.k].p)} no ranking para cada um.</span><button class="forte" id="c-lanca"${lancando?' disabled':''}>Lançar no placar</button>`;
@@ -347,7 +347,7 @@ $('c-fim').onclick=async v=>{
   try{
     await grava(dia,id,{d:hoje(),k:fim.k,w,t:Date.now(),x:false,s,f:fim.f});
     lancando=false;guarda({...VAZIO,s:segue});
-    avisa(`${fim.k==='baratada'?'Baratada! ':''}+${TIPOS[fim.k].p} para ${nomes(w)}`,()=>apaga(dia,id));
+    avisa(`${TIPOS[fim.k].n}! +${TIPOS[fim.k].p} para ${nomes(w)}`,()=>apaga(dia,id));
   }catch(x){lancando=false;contador();falhou(x)}
 };
 function vaiAba(a){aba=a;cTroca=trocando=false;ordem=[];desenha()}
@@ -463,7 +463,7 @@ function resultado(modo,dia){
   const S=c=>Zoeira.sorteia(c,modo),js=jogosDe(modo,dia),{r,duplas}=contas(js),fo=fonas(r),top=r.filter(x=>x.pos===1),geral=!fo.length;
   const max=Math.max(...r.map(x=>x.levadas)),lev=r.filter(x=>x.levadas===max),car=js.some(j=>CARETA(j.k)),longo=d=>lerDia(d).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
   const boa=duplas[0],ruim=duplas.at(-1),tem=boa&&taxa(boa)>taxa(ruim);
-  const linhas=modo==='dia'?[...js].sort((a,b)=>a.t-b.t).map(j=>{const t=new Date(j.t);return{h:iso(t)===j.d?t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'',quem:nomes(j.w),como:TIPOS[j.k].n.replace(/Careta de (pontos)?/,(_,p)=>p?'Pontos':'').replace(/^b/,'B')+(j.f?`, ${j.f[0]} a ${j.f[1]}`:''),pts:'+'+TIPOS[j.k].p,ouro:j.k==='baratada'}})
+  const linhas=modo==='dia'?[...js].sort((a,b)=>a.t-b.t).map(j=>{const t=new Date(j.t);return{h:iso(t)===j.d?t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'',quem:nomes(j.w),como:TIPOS[j.k].n+(j.f?`, ${j.f[0]} a ${j.f[1]}`:''),pts:'+'+TIPOS[j.k].p,ouro:j.k==='baratada'}})
     :[...new Set(js.map(noite))].sort().reverse().slice(0,20).map(d=>{const q=contas(js.filter(j=>noite(j)===d)).r,f=fonas(q);return{h:curto(d),quem:lista(q.filter(x=>x.pos===1).map(x=>x.nome)),como:f.length?'Fona: '+nomes(f):'Sem fona',pts:String(q[0].pts)}});
   return{titulo:modo==='ano'?(aquec()?'Aquecimento':'Resultado do ano'):'Resultado do dia',quando:(modo==='ano'?(aquec()?'Dominó 2026, até ':'Dominó 2027, até ')+lerDia(maxDia()).toLocaleDateString('pt-BR',{day:'numeric',month:'long'}):longo(dia).replace(/^./,c=>c.toUpperCase()))+`, ${js.length} ${js.length===1?'partida':'partidas'}`,
     r,duplas,linhas,corta:modo==='ano',tLinhas:modo==='ano'?'Últimos dias de jogo':'Bola por bola',geral,maxLevou:max,
@@ -474,7 +474,7 @@ function resultado(modo,dia){
     frases:{manchete:S('manchete'),lider:S(geral?'geral':top.length>1?'empate':'lider'),fona:S(geral?'geral':fo.length>1?'fonas':'fona'),levou:S(max>2?'surra':car?'levou':'limpo'),boa:tem?S('boa'):'',ruim:tem?S('ruim'):'',fecho:S('fecho')}};
 }
 let zModo='dia',zDia=null,zPronto=null,zN=0;
-const traz=()=>window.Zoeira?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='zoeira.js?v=cf760b11';x.onload=ok;x.onerror=()=>{x.remove();no()};document.head.append(x)});
+const traz=()=>window.Zoeira?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='zoeira.js?v=34f875d5';x.onload=ok;x.onerror=()=>{x.remove();no()};document.head.append(x)});
 const novaFolha=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k};
 const blob=(k,t,q)=>new Promise((ok,no)=>k.toBlob(x=>x?ok(x):no(),t,q));
 // Os arquivos ficam prontos antes do toque em mandar: o iPhone só abre a lista logo depois do toque.

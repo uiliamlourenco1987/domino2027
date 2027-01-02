@@ -126,9 +126,14 @@ function conta(novo,v){
   }
   const titulo=t=>{p.txt(t,60,y,960,52,F,400,C.br);y+=26};
   titulo(v.tLinhas);
+  // No dia, o tipo da vitória vai inteiro, embaixo da dupla. No ano, a linha é curta.
+  const alto=v.corta?70:112;
   for(const l of v.linhas){
-    if(y+78>H-90){if(v.corta)break;[k,c,p]=folha(novo);ks.push(k);y=130;titulo(v.tLinhas+', continuação')}
-    c.fillStyle=C.risco;c.beginPath();c.roundRect(60,y,960,70,14);c.fill();
+    if(y+alto+8>H-90){if(v.corta)break;[k,c,p]=folha(novo);ks.push(k);y=130;titulo(v.tLinhas+', continuação')}
+    c.fillStyle=C.risco;c.beginPath();c.roundRect(60,y,960,alto,14);c.fill();
+    if(!v.corta){
+      p.txt(l.h,80,y+68,112,34,R,700,C.br);p.txt(l.quem,212,y+48,690,40,R,700,C.br);p.txt(l.como,212,y+91,690,35,R,700,l.ouro?C.sol:C.br);p.txt(l.pts,1000,y+74,90,48,F,400,C.sol,'right');y+=alto+10;continue;
+    }
     p.txt(l.h,80,y+46,112,34,R,700,C.br);p.txt(l.quem,212,y+47,325,37,R,700,C.br);p.txt(l.como,548,y+46,372,33,R,700,l.ouro?C.sol:C.br);p.txt(l.pts,1000,y+49,90,38,F,400,C.sol,'right');y+=80;
   }
   ks.forEach((x,i)=>lapis(x.getContext('2d')).txt(i===ks.length-1?f.fecho:`Folha ${i+2}`,60,1880,960,32,R,700,C.br));
